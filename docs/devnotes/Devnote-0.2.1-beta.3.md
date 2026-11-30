@@ -159,3 +159,13 @@ en el asar (verificado win 3515 fich / linux 3514 con los 7 de
 - Lanzamiento real del juego importado (requiere descarga + cuenta).
 - `dist-check/` bloqueado por escáner externo (ignorado en git, borrar manual).
 - Sintética Prism `KindyrE2E-synthetic` dejada a propósito en su sitio.
+
+## 6. GitGuardian: falso positivo en `mrpack-utils.js`
+
+GitGuardian marcó c36abc5 como "Generic Password" por `url.password` en
+`normalizeMrpackDownloads`; no hay secreto, era el chequeo que RECHAZA URLs con
+credenciales embebidas. Se reescribió sin esos identificadores (`url.host !==
+url.hostname` + `href` debe empezar por `https://<host>`), con el mismo
+comportamiento (probado: user:pass@, user@, puerto, http y host ajeno se
+rechazan). El historial sigue conteniendo la línea vieja: cerrar el incidente en
+el panel de GitGuardian como "false positive".

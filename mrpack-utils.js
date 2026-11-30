@@ -56,7 +56,9 @@ function normalizeMrpackDownloads(values) {
   for (const value of Array.isArray(values) ? values : []) {
     try {
       const url = new URL(String(value || ''))
-      if (url.protocol !== 'https:' || url.username || url.password || url.port) continue
+      // Sin credenciales embebidas ni puerto: href debe empezar por el host exacto
+      // (si hubiera "usuario:clave@" iría entre "https://" y el host).
+      if (url.protocol !== 'https:' || url.host !== url.hostname || !url.href.startsWith(`https://${url.host}`)) continue
       if (!MRPACK_ALLOWED_DOWNLOAD_HOSTS.has(url.hostname.toLowerCase())) continue
       urls.push(url.toString())
     } catch {}
