@@ -16,7 +16,7 @@ pnpm-debug.log*
 *.exe
 *.dmg
 *.png
-!website/public/og-cover.png
+!website/public/og/*.png
 *.jpg
 *.gif
 *.zip

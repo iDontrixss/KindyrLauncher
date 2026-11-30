@@ -17,7 +17,9 @@ const siteURL = Astro.site ?? 'https://kindyrlauncher.pages.dev';
 // Cada página se publica como carpeta: canonical, hreflang y sitemap van con barra final.
 const pathname = Astro.url.pathname.endsWith('/') ? Astro.url.pathname : `${Astro.url.pathname}/`;
 const canonicalURL = new URL(pathname, siteURL);
-const socialImage = new URL('/og-cover.png', siteURL);
+// Imagen al compartir el enlace, una por idioma (se genera con scripts/og-cards.mjs).
+const ogLangs = ['es', 'en', 'pt', 'ru'];
+const socialImage = new URL(`/og/${ogLangs.includes(lang) ? lang : 'es'}.png`, siteURL);
 
 const localizedPath = pathname.replace(/^\/[^/]+/, '');
 const alternates = [
