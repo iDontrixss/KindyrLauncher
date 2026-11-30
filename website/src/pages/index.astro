@@ -16,6 +16,11 @@ const websiteData = {
   alternateName: ['Kindyr', 'KindyrLauncher'],
   url: new URL('/', site).toString(),
 };
+// Vista previa al compartir la dirección pelada: la del idioma por defecto (inglés, igual que x-default).
+const ogImage = new URL('/og/en.png', site);
+const ogTitle = 'Kindyr — The Minecraft launcher to play your way';
+const ogDescription =
+  'Create instances, install mods and modpacks from Modrinth, import .mrpack and organize Minecraft from an open source, clean and ad-free launcher.';
 const localeLinks = [
   { code: 'en', href: '/en/' },
   { code: 'es', href: '/es/' },
@@ -46,6 +51,21 @@ const localeLinks = [
     <link rel="alternate" hreflang="x-default" href={new URL('/en/', site)} />
     <link rel="icon" type="image/png" href="/kindyr-favicon.png?v=3" sizes="500x500" />
     <script type="application/ld+json" set:html={JSON.stringify(websiteData)} />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="en_US" />
+    <meta property="og:site_name" content="Kindyr" />
+    <meta property="og:title" content={ogTitle} />
+    <meta property="og:description" content={ogDescription} />
+    <meta property="og:url" content={new URL('/', site)} />
+    <meta property="og:image" content={ogImage} />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Kindyr, the Minecraft launcher to play your way" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={ogTitle} />
+    <meta name="twitter:description" content={ogDescription} />
+    <meta name="twitter:image" content={ogImage} />
     <meta http-equiv="refresh" content="4;url=/en/" />
   </head>
   <body>
