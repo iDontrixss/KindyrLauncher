@@ -562,9 +562,14 @@ impl Downloader {
             }
         };
 
+        // Token propio de este lote: al primer error (o si cancelan desde fuera) se cancelan las descargas en
+        // curso y se ESPERA a que terminen. Soltarlas no basta: sus `rename`/escrituras de `tokio::fs` corren en
+        // hilos bloqueantes y acaban igual, y podían recrear archivos después del rollback de quien llama.
+        let inner = CancelToken::new();
         let mut results = futures_util::stream::iter(items)
             .map(|item| {
                 let (finished, downloaded, bytes, report, received) = (&finished, &downloaded, &bytes, &report, &received);
+                let cancel = &inner;
                 async move {
                     cancel.check()?;
                     if file_matches(&item.dest, item.checksum.as_ref(), item.size).await {
@@ -593,11 +598,30 @@ impl Downloader {
             })
             .buffer_unordered(self.concurrency);
 
-        // Al primer error se devuelve y se sueltan (cancelan) las descargas en curso.
-        while let Some(r) = results.next().await {
-            r?;
+        let mut first_err: Option<KpError> = None;
+        loop {
+            let next = tokio::select! {
+                r = results.next() => r,
+                _ = wait_cancel(cancel), if !inner.is_cancelled() => {
+                    inner.cancel();
+                    continue;
+                }
+            };
+            match next {
+                None => break,
+                Some(Ok(())) => {}
+                Some(Err(e)) => {
+                    if first_err.is_none() {
+                        first_err = Some(e);
+                        inner.cancel();
+                    }
+                }
+            }
         }
         drop(results);
+        if let Some(e) = first_err {
+            return Err(e);
+        }
         cancel.check()?;
         report(true);
         sink.emit(Event::StageFinished { stage: stage.to_string() });
