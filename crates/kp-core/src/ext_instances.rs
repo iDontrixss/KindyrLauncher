@@ -1735,9 +1735,18 @@ mod orphan_tests {
         json!({ "pid": 4242, "gameDir": game_dir, "startedAt": started_at, "instanceId": "qa" })
     }
 
+    /// Carpeta del juego absoluta en el sistema donde corre el test (en Linux, `C:/...` sería relativa).
+    fn abs_game_dir() -> &'static str {
+        if cfg!(windows) {
+            "C:/Kindyr/instances/qa/minecraft"
+        } else {
+            "/home/qa/.local/share/com.kindyr.launcher/instances/qa/minecraft"
+        }
+    }
+
     #[test]
     fn jvm_con_la_carpeta_y_la_hora_del_registro_se_valida() {
-        let dir = "C:/Kindyr/instances/qa/minecraft";
+        let dir = abs_game_dir();
         let info = record(dir, 1_000_000);
         let cmd = format!("javaw.exe -Xmx4G --gameDir {dir} net.minecraft.client.main.Main");
         let c = Core::judge_orphan(&info, Some(Some((cmd, 1_000_500))));
@@ -1754,7 +1763,7 @@ mod orphan_tests {
 
     #[test]
     fn hora_de_inicio_fuera_de_ventana_es_pid_reutilizado() {
-        let dir = "C:/x/minecraft";
+        let dir = abs_game_dir();
         let info = record(dir, 1_000_000);
         let cmd = format!("javaw.exe --gameDir {dir}");
         let c = Core::judge_orphan(&info, Some(Some((cmd, 5_000_000))));
