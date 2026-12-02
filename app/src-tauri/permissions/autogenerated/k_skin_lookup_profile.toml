@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-k-skin-lookup-profile"
+description = "Enables the k_skin_lookup_profile command without any pre-configured scope."
+commands.allow = ["k_skin_lookup_profile"]
+
+[[permission]]
+identifier = "deny-k-skin-lookup-profile"
+description = "Denies the k_skin_lookup_profile command without any pre-configured scope."
+commands.deny = ["k_skin_lookup_profile"]

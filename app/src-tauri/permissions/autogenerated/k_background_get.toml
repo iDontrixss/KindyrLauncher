@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-k-background-get"
+description = "Enables the k_background_get command without any pre-configured scope."
+commands.allow = ["k_background_get"]
+
+[[permission]]
+identifier = "deny-k-background-get"
+description = "Denies the k_background_get command without any pre-configured scope."
+commands.deny = ["k_background_get"]

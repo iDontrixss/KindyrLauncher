@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-k-cf-download"
+description = "Enables the k_cf_download command without any pre-configured scope."
+commands.allow = ["k_cf_download"]
+
+[[permission]]
+identifier = "deny-k-cf-download"
+description = "Denies the k_cf_download command without any pre-configured scope."
+commands.deny = ["k_cf_download"]

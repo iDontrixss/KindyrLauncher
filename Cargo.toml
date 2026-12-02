@@ -1,0 +1,15 @@
+[workspace]
+resolver = "2"
+exclude = ["app"]
+members = ["crates/kp-types", "crates/kp-download", "crates/kp-java", "crates/kp-minecraft", "crates/kp-instance", "crates/kp-core", "crates/kp-cli", "crates/kp-auth", "crates/kp-secrets", "crates/kp-forge", "crates/kp-modrinth", "crates/kp-curseforge", "crates/kp-content", "crates/kp-skins"]
+
+[workspace.package]
+edition = "2021"
+license = "GPL-3.0-or-later"
+version = "0.0.1"
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+strip = true

@@ -1,0 +1,33 @@
+[package]
+name = "kindyr-prototype-app"
+version = "0.3.0-beta.1"
+edition = "2021"
+license = "GPL-3.0-or-later"
+
+[workspace]
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+strip = true
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+kp-core = { path = "../../crates/kp-core" }
+tauri = { version = "2", features = [] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["time", "sync"] }
+tauri-plugin-dialog = "2"
+tauri-plugin-single-instance = "2"
+tauri-plugin-updater = { version = "2.14.1", optional = true }
+# Solo para el historial de releases de cmd_updater.rs (ya es dependencia de kp-core; no añade crates nuevos).
+kp-download = { path = "../../crates/kp-download", optional = true }
+
+[features]
+# Actualizador activo por defecto: los builds (incluidos los de release) lo llevan. Quitar "updater" de default para un build sin él.
+default = ["updater"]
+updater = ["dep:tauri-plugin-updater", "dep:kp-download"]

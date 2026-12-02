@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-k-java-install"
+description = "Enables the k_java_install command without any pre-configured scope."
+commands.allow = ["k_java_install"]
+
+[[permission]]
+identifier = "deny-k-java-install"
+description = "Denies the k_java_install command without any pre-configured scope."
+commands.deny = ["k_java_install"]

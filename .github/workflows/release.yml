@@ -1,0 +1,328 @@
+# Release manual del prototipo Tauri 2 (KindyrLauncher). Solo `workflow_dispatch`, y solo desde la rama main.
+#
+# Resultado: un BORRADOR de GitHub Release (no publicado) con:
+#   - el instalador NSIS (KindyrLauncher_<version>_x64-setup.exe) y su firma (.sig)
+#   - los paquetes Linux (AppImage, .deb y .rpm), con su firma (.sig) y el AppImage comprimido del updater
+#     (job build-linux)
+#   - latest.json (formato del updater de Tauri 2),
+#     con las entradas windows-x86_64, linux-x86_64-appimage, linux-x86_64, linux-x86_64-deb y linux-x86_64-rpm
+# Revisa el borrador en GitHub y publicalo a mano cuando proceda. Al publicarlo (tambien como pre-release),
+# publish-update.yml copia su latest.json al canal fijo del updater (release `updater`): sin ese paso, los
+# launchers instalados no ven la version nueva.
+#
+# Controles de la release (hallazgos S1-07 y S1-08 de la auditoria):
+#   - Los jobs solo corren si el workflow se lanza desde main (condicion `if` de cada job).
+#   - Los jobs usan el entorno `release`. El dueño del repo debe configurarlo en Settings > Environments > release:
+#       * "Required reviewers": aprobacion manual antes de que el job reciba los secretos de firma.
+#         Cada job (build-linux y build-and-draft) pide su aprobacion.
+#       * "Deployment branches": solo main.
+#     El YAML por si solo no crea esa proteccion: sin esta configuracion en GitHub, no hay aprobacion manual.
+#   - Antes de firmar: `cargo test --workspace --locked` y `cargo audit` sobre los dos Cargo.lock (job Windows).
+#   - El build usa `--locked`, y los pasos de artefactos fallan si una firma .sig no lleva `version:<version>`
+#     en su trusted comment (la firma de minisign que genera Tauri lo incluye).
+#   - El borrador apunta al commit compilado ($GITHUB_SHA), no a la rama por defecto.
+#
+# Secretos que hay que crear en el repo (Settings > Secrets and variables > Actions), o en el entorno `release`:
+#   TAURI_SIGNING_PRIVATE_KEY           Contenido de la clave privada de firma de Tauri (generada con
+#                                       `pnpm exec tauri signer generate`). Obligatorio.
+#   TAURI_SIGNING_PRIVATE_KEY_PASSWORD  Contrasena de esa clave. Obligatorio si la clave tiene contrasena
+#                                       (dejarlo vacio si no la tiene).
+#   CURSEFORGE_EMBEDDED_JSON            Contenido completo del archivo curseforge-embedded.json, con la forma
+#                                       {"k":"<clave ofuscada>"}. Opcional: si falta, el build sigue (sin la key
+#                                       embebida de CurseForge, que se usara por otros medios o no funcionara).
+#   GITHUB_TOKEN                        Lo provee GitHub; no hay que crearlo. Se usa para crear el borrador.
+#
+# La clave publica va en app/src-tauri/tauri.conf.json (plugins.updater.pubkey); debe corresponder a
+# TAURI_SIGNING_PRIVATE_KEY, o el updater rechazara las actualizaciones.
+#
+# Estado de Linux (L-03, L-10, L-18): los paquetes Linux se construyen en ubuntu-22.04 y aun no se han
+# probado en una maquina Linux real (ver README, seccion Linux). L-18: la version 0.3.0-beta.1 no es una
+# version valida para RPM (el guion no esta permitido en el campo Version) y dpkg la ordena antes que
+# 0.3.0. Si el paso de rpm falla por la version, NO se cambia aqui: el esquema de version (p. ej. 0.3.0~beta.1)
+# debe decidirlo el dueño del proyecto, porque afecta a tauri.conf.json, Cargo.toml y a los tags.
+
+name: Release
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build-linux:
+    name: Build Linux firmado (AppImage, deb, rpm)
+    # Mismas reglas que build-and-draft: solo desde main y con el entorno release (aprobacion manual).
+    if: github.ref == 'refs/heads/main'
+    environment: release
+    # ubuntu-22.04 (glibc 2.35): un AppImage construido aqui arranca en distros posteriores.
+    runs-on: ubuntu-22.04
+    timeout-minutes: 90
+    # Solo lectura: el borrador lo crea build-and-draft, que es el unico job con contents: write.
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
+
+      # libfuse2: linuxdeploy (que empaqueta el AppImage) es a su vez un AppImage. rpm: empaquetado .rpm.
+      # TODO: verificar en la primera ejecucion que el AppImage no necesita APPIMAGE_EXTRACT_AND_RUN.
+      - name: Dependencias del sistema (WebKitGTK 4.1, GTK 3, empaquetado)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential pkg-config patchelf file curl wget libfuse2 rpm \
+            libwebkit2gtk-4.1-dev libgtk-3-dev librsvg2-dev libdbus-1-dev
+
+      # TODO: fijar a SHA (igual que en build-and-draft).
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12
+
+      # TODO: fijar a SHA (igual que en build-and-draft).
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+
+      - name: Caché de Cargo
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: "app/src-tauri -> target"
+
+      - name: Instalar dependencias de la app (lockfile congelado)
+        working-directory: app
+        run: pnpm install --frozen-lockfile
+
+      - name: Clave CurseForge embebida (opcional)
+        working-directory: app/src-tauri
+        env:
+          CF_EMBEDDED_JSON: ${{ secrets.CURSEFORGE_EMBEDDED_JSON }}
+        run: |
+          if [ -n "$CF_EMBEDDED_JSON" ]; then
+            # Sin BOM ni salto final, para que build.rs lea el JSON tal cual.
+            printf '%s' "$CF_EMBEDDED_JSON" > curseforge-embedded.json
+          else
+            echo "CURSEFORGE_EMBEDDED_JSON no definido: build sin clave CurseForge embebida."
+          fi
+
+      - name: Build firmado (AppImage, deb y rpm)
+        working-directory: app
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        # --bundles sustituye el target "nsis" de tauri.conf.json. `--` marca el inicio de los argumentos de cargo (--locked).
+        run: pnpm exec tauri build --bundles appimage,deb,rpm -- --locked
+
+      - name: Localizar artefactos, comprobar firmas y generar linux-platforms.json
+        id: artifacts
+        shell: bash
+        run: |
+          set -euo pipefail
+          version=$(jq -r .version app/src-tauri/tauri.conf.json)
+          bundle=app/src-tauri/target/release/bundle
+          out=linux-release
+          mkdir -p "$out"
+          # Patron de la version dentro del trusted comment (los puntos, literales).
+          vre=$(printf '%s' "$version" | sed 's/\./\\./g')
+
+          # Igual que la comprobacion del job Windows: la firma debe llevar version:<version>.
+          check_sig() {
+            local sig="$1" txt
+            txt=$(tr -d '\r\n' < "$sig" | base64 -d)
+            if ! grep -Eq "^trusted comment:.*version:${vre}([[:space:]]|\$)" <<< "$txt"; then
+              echo "::error::La firma $sig no contiene 'version:$version' en el trusted comment. No se publica."
+              exit 1
+            fi
+          }
+
+          # Exactamente un archivo por patron; si no, falla con un mensaje claro (los nombres los fija el bundler).
+          find_one() {
+            local dir="$1" pattern="$2" n
+            n=$(find "$dir" -maxdepth 1 -name "$pattern" | wc -l)
+            if [ "$n" -ne 1 ]; then
+              echo "::error::Se esperaba 1 archivo '$pattern' en $dir y hay $n."
+              exit 1
+            fi
+            find "$dir" -maxdepth 1 -name "$pattern"
+          }
+
+          # El updater firma el AppImage comprimido (.AppImage.tar.gz) y, en deb y rpm, el propio paquete.
+          ai_sig=$(find_one "$bundle/appimage" '*.AppImage.tar.gz.sig')
+          deb_sig=$(find_one "$bundle/deb" '*.deb.sig')
+          rpm_sig=$(find_one "$bundle/rpm" '*.rpm.sig')
+          for s in "$ai_sig" "$deb_sig" "$rpm_sig"; do check_sig "$s"; done
+
+          ai_art=${ai_sig%.sig}
+          deb_art=${deb_sig%.sig}
+          rpm_art=${rpm_sig%.sig}
+          ai_plain=$(find_one "$bundle/appimage" '*.AppImage')
+          deb_plain=$(find_one "$bundle/deb" '*.deb')
+          rpm_plain=$(find_one "$bundle/rpm" '*.rpm')
+          # Sin duplicados: el paquete puede ser a la vez el artefacto del updater (deb y rpm).
+          printf '%s\n' "$ai_art" "$ai_sig" "$ai_plain" "$deb_art" "$deb_sig" "$deb_plain" "$rpm_art" "$rpm_sig" "$rpm_plain" \
+            | sort -u | while IFS= read -r f; do cp "$f" "$out/"; done
+
+          url_base="https://github.com/${GITHUB_REPOSITORY}/releases/download/v${version}"
+          ai_s=$(tr -d '\r\n' < "$ai_sig")
+          deb_s=$(tr -d '\r\n' < "$deb_sig")
+          rpm_s=$(tr -d '\r\n' < "$rpm_sig")
+          jq -n --arg v "$version" \
+            --arg ais "$ai_s" --arg aiu "$url_base/$(basename "$ai_art")" \
+            --arg debs "$deb_s" --arg debu "$url_base/$(basename "$deb_art")" \
+            --arg rpms "$rpm_s" --arg rpmu "$url_base/$(basename "$rpm_art")" '
+            {version: $v, platforms: {
+              "linux-x86_64-appimage": {signature: $ais, url: $aiu},
+              "linux-x86_64": {signature: $ais, url: $aiu},
+              "linux-x86_64-deb": {signature: $debs, url: $debu},
+              "linux-x86_64-rpm": {signature: $rpms, url: $rpmu}
+            }}' > "$out/linux-platforms.json"
+          ls -la "$out"
+
+      - name: Subir artefactos Linux
+        uses: actions/upload-artifact@v4
+        with:
+          name: linux-release
+          path: linux-release/*
+          if-no-files-found: error
+
+  build-and-draft:
+    name: Build firmado y borrador de release
+    # Solo desde main: la clave de firma no se usa desde ramas de trabajo.
+    if: github.ref == 'refs/heads/main'
+    # Espera a los paquetes Linux: latest.json incluye sus firmas y URLs.
+    needs: build-linux
+    # Entorno con aprobacion manual (ver cabecera). Es el que protege los secretos de firma.
+    environment: release
+    runs-on: windows-latest
+    timeout-minutes: 90
+    permissions:
+      contents: write   # necesario solo para crear el borrador de release
+    steps:
+      # Pin por SHA tomado del workflow del repo website (mismo SHA, comentario v5.0.0).
+      # TODO: verificar con `git ls-remote https://github.com/actions/checkout` antes de dar por bueno el pin.
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
+
+      # TODO: fijar a SHA (no hay SHA local para estas dos actions; pendiente de obtener con red).
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12
+
+      # TODO: fijar a SHA (localmente solo hay SHA de v6.3.0, distinta de la v5 que se usa aqui).
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+
+      - name: Rust estable
+        run: cargo --version
+
+      - name: Caché de Cargo
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: "app/src-tauri -> target"
+
+      - name: Instalar dependencias de la app (lockfile congelado)
+        working-directory: app
+        run: pnpm install --frozen-lockfile
+
+      - name: Tests del workspace (lockfile exigido)
+        run: cargo test --workspace --locked
+
+      - name: Instalar cargo-audit (version fijada)
+        run: cargo install cargo-audit --version 0.23.0 --locked
+
+      - name: cargo audit (workspace raiz y app/src-tauri)
+        run: |
+          cargo audit --file Cargo.lock
+          cargo audit --file app/src-tauri/Cargo.lock
+
+      - name: Clave CurseForge embebida (opcional)
+        working-directory: app/src-tauri
+        env:
+          CF_EMBEDDED_JSON: ${{ secrets.CURSEFORGE_EMBEDDED_JSON }}
+        shell: pwsh
+        run: |
+          if ([string]::IsNullOrWhiteSpace($env:CF_EMBEDDED_JSON)) {
+            Write-Host "CURSEFORGE_EMBEDDED_JSON no definido: build sin clave CurseForge embebida."
+          } else {
+            # Sin BOM, para que build.rs lea el JSON tal cual.
+            [System.IO.File]::WriteAllText((Join-Path (Get-Location) 'curseforge-embedded.json'), $env:CF_EMBEDDED_JSON)
+          }
+
+      - name: Build firmado (tauri build --locked)
+        working-directory: app
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        # `--` marca el inicio de los argumentos que tauri pasa a cargo; --locked exige el Cargo.lock tal cual.
+        run: pnpm exec tauri build -- --locked
+
+      - name: Descargar paquetes Linux (job build-linux)
+        uses: actions/download-artifact@v4
+        with:
+          name: linux-release
+          path: linux-release
+
+      - name: Generar latest.json y localizar artefactos
+        id: artifacts
+        shell: pwsh
+        run: |
+          $conf = Get-Content -Raw -Path 'app/src-tauri/tauri.conf.json' | ConvertFrom-Json
+          $version = $conf.version
+          $bundleDir = 'app/src-tauri/target/release/bundle/nsis'
+          $installer = Get-ChildItem -Path $bundleDir -Filter '*-setup.exe' | Select-Object -First 1
+          $sig = Get-ChildItem -Path $bundleDir -Filter '*-setup.exe.sig' | Select-Object -First 1
+          if (-not $installer -or -not $sig) {
+            throw "No se encuentran el instalador y/o su .sig en $bundleDir (revisa createUpdaterArtifacts y las claves de firma)."
+          }
+          $signature = (Get-Content -Raw -Path $sig.FullName).Trim()
+          # El .sig es base64 de un texto minisign. Su trusted comment debe llevar la version del paquete.
+          $sigText = [System.Text.Encoding]::UTF8.GetString([System.Convert]::FromBase64String($signature))
+          $patron = '(?m)^trusted comment:.*\bversion:' + [regex]::Escape($version) + '(\s|$)'
+          if ($sigText -notmatch $patron) {
+            throw "La firma $($sig.Name) no contiene 'version:$version' en el trusted comment. No se publica."
+          }
+          $repo = $env:GITHUB_REPOSITORY
+          $tag = "v$version"
+          $latest = [ordered]@{
+            version   = $version
+            notes     = "Borrador generado por CI. Sustituir por las notas reales de la release."
+            pub_date  = (Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ')
+            platforms = [ordered]@{
+              'windows-x86_64' = [ordered]@{
+                signature = $signature
+                url       = "https://github.com/$repo/releases/download/$tag/$($installer.Name)"
+              }
+            }
+          }
+          # Entradas Linux: las calcula el job build-linux en linux-platforms.json. Deben ser de la misma version.
+          $linuxPath = Join-Path 'linux-release' 'linux-platforms.json'
+          if (-not (Test-Path $linuxPath)) { throw "No se encuentra $linuxPath (job build-linux)." }
+          $linux = Get-Content -Raw -Path $linuxPath | ConvertFrom-Json
+          if ($linux.version -ne $version) { throw "linux-platforms.json es de la version $($linux.version), no de $version." }
+          foreach ($p in $linux.platforms.PSObject.Properties) {
+            $latest.platforms[$p.Name] = [ordered]@{ signature = $p.Value.signature; url = $p.Value.url }
+          }
+          $latestPath = Join-Path $bundleDir 'latest.json'
+          $latest | ConvertTo-Json -Depth 6 | Set-Content -Path $latestPath -Encoding utf8
+          "installer=$($installer.FullName)" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          "sig=$($sig.FullName)" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          "latest=$latestPath" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          "tag=$tag" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+
+      - name: Crear borrador de release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ steps.artifacts.outputs.tag }}
+          INSTALLER: ${{ steps.artifacts.outputs.installer }}
+          SIG: ${{ steps.artifacts.outputs.sig }}
+          LATEST: ${{ steps.artifacts.outputs.latest }}
+          SHA: ${{ github.sha }}
+        run: |
+          # Paquetes Linux y sus firmas (sin el fragmento JSON, que solo sirve para latest.json).
+          $linuxAssets = @(Get-ChildItem -Path 'linux-release' -File | Where-Object { $_.Name -ne 'linux-platforms.json' } | ForEach-Object { $_.FullName })
+          # --target fija el tag al commit que se compilo, no a la rama por defecto.
+          gh release create $env:TAG --draft --target $env:SHA --title "KindyrLauncher $env:TAG (borrador)" --notes "Borrador generado por CI. Revisar notas antes de publicar." $env:INSTALLER $env:SIG $env:LATEST @linuxAssets

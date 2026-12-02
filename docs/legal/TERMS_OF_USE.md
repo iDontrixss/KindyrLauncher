@@ -1,271 +1,147 @@
-# KINDYR LAUNCHER — TERMS OF USE
+# Kindyr Launcher: Terms of Use
 
-**Last updated:** September 2, 2026  
-**Version:** Beta
+**Version:** 0.3 (beta) · **Effective date:** December 16, 2026
 
-These Terms of Use govern the use of Kindyr Launcher ("Kindyr"), a free and open-source launcher for Minecraft: Java Edition.
+> This document is governed by the laws of the Oriental Republic of Uruguay. The official and legally binding version is the one written in Spanish; this translation is provided for information purposes only.
 
-By installing or using Kindyr, you agree to these Terms. If you do not agree with them, do not use the software.
+These Terms of Use (the "Terms") govern access to and use of Kindyr Launcher by any person. They are accepted as set out in clause 3.1, before the software is used. Anyone who does not agree with them must refrain from using the software.
 
----
+## 1. Definitions
 
-## 1. Project Owner
+1.1. "Kindyr": the free and open-source launcher for Minecraft: Java Edition called Kindyr Launcher, in all of its versions.
 
-Kindyr Launcher is developed and maintained by **Lautaro Nadruz Cima**, an individual based in Uruguay, who develops the project publicly under the name **Loryq** and the identifier **iDontrixss**.
+1.2. "Loryq": the name of the team of developers of Kindyr. iDontrixss is the public identifier of one of its members.
 
-- **General contact:** **KindyrSupport@gmail.com**
-- **Security contact:** **KindyrSupport@gmail.com**
+1.3. "User": any person who installs or uses Kindyr.
 
-**Loryq** is the public name under which Kindyr Launcher is developed and maintained and does not, by itself, constitute a separate legal entity.
+1.4. "Third-Party Content": mods, modpacks, resource packs, shaders, datapacks, plugins, loaders, Java versions and any other file that is not part of Kindyr's code.
 
----
+1.5. "Third-Party Services": the external services with which Kindyr communicates, including Microsoft, Xbox, Minecraft and Mojang, Modrinth, CurseForge, Adoptium, GitHub, Fabric, Forge, NeoForge, Quilt, mc-heads.net (avatars and skins) and Discord (for the presence feature).
 
-## 2. Nature of Kindyr
+1.6. "Privacy Policy": the separate document that describes how data is handled in Kindyr.
 
-Kindyr is currently a project that is:
+## 2. Owner and contact
 
-- free;
-- open source;
-- in beta;
-- without paid features;
-- without subscriptions;
-- without integrated advertising;
-- without Kindyr-owned accounts;
-- without its own cloud services.
+2.1. Kindyr is developed by Loryq, based in Uruguay.
 
-Kindyr operates primarily as a local application and may connect directly with third-party services for certain functions, including authentication, content search, content download, metadata retrieval, updates, and other user-requested functions.
+2.2. Contact for general enquiries, security and copyright claims: KindyrSupport@gmail.com.
 
----
+## 3. Acceptance and capacity
 
-## 3. Beta Status
+3.1. These Terms are accepted through an affirmative action by the User: the "I accept" option, shown the first time Kindyr is started and every time the version of these Terms changes. Kindyr cannot be used until the Terms are accepted, and acceptance is not presumed from installation alone. Kindyr stores in its local settings file (`settings.json`) the version of the Terms accepted and the date of acceptance.
 
-Kindyr is under development and is provided in **beta** state.
+3.2. Persons under 18 years of age may only use Kindyr with the knowledge and authorization of their mother, father or guardian, who assumes responsibility for such use. By clicking "I accept", the person declares that they are at least 18 years of age or have such authorization.
 
-This means that certain features may:
+3.3. Persons under 13 years of age must not use Kindyr.
 
-- contain bugs;
-- change;
-- function unexpectedly;
-- be modified or removed;
-- present incompatibilities with certain systems, versions, or configurations;
-- require subsequent updates.
+## 4. Nature of the software and beta status
 
-It is not guaranteed that all features will be permanently available or that Kindyr will be compatible with any hardware configuration, operating system, Java version, Minecraft version, or third-party content.
+4.1. As of the effective date of these Terms, Kindyr is free of charge and does not include paid features, subscriptions, built-in advertising, its own accounts, or its own cloud storage or synchronization services. These characteristics describe its current state and are not a commitment that they will be maintained. Any change in this regard will be communicated in accordance with clause 14.
 
-It is recommended to keep backups of worlds, configurations, and other important files.
+4.2. Kindyr is offered as a beta version. Its features may contain errors, change, behave unexpectedly, be removed, or be incompatible with certain systems, Java versions, Minecraft versions or Third-Party Content. Its permanent availability and universal compatibility are not guaranteed.
 
----
+4.3. Users are advised to keep backups of worlds, settings and other important files, especially before updating Kindyr or installing Third-Party Content. This clause is a warning and does not imply a waiver of any rights that the law grants to the User.
 
-## 4. Minecraft and Microsoft Accounts
+## 5. Minecraft, Microsoft account and offline mode
 
-Kindyr **does not provide** a Minecraft license.
+5.1. Kindyr does not sell or license Minecraft. Features that require a Microsoft account require a valid Minecraft: Java Edition license and compliance with the terms of Microsoft and Mojang.
 
-To use features that require a Microsoft account, you must have a **valid Minecraft: Java Edition license** and comply with the applicable terms of Microsoft and Minecraft.
+5.2. Authentication is performed through Microsoft's official flows. Kindyr does not receive the account password. Session tokens are stored encrypted locally on the User's device: on Windows, with the Windows data protection system (DPAPI); on Linux, with a key stored in the system keyring or, if no keyring is available, in a file protected by the system's permissions, as described in the Privacy Policy.
 
-Kindyr may use Microsoft, Xbox, and Minecraft services to perform authentication and operations necessary to run Minecraft.
+5.3. Kindyr allows Minecraft to be started in offline mode, without signing in with a Microsoft account. Kindyr only checks the license when signing in with a Microsoft account; in offline mode, it does not check whether the User owns a valid Minecraft: Java Edition license. Kindyr does not include mechanisms that alter the game to bypass the license verification performed by Mojang, Microsoft or servers, so offline mode does not give access to servers that require authentication. Using Minecraft without a valid Minecraft: Java Edition license may breach the terms of Mojang and Microsoft and is the sole responsibility of the User. Loryq recommends purchasing an official Minecraft: Java Edition license.
 
-Kindyr **does not request or deliberately store your Microsoft account password**. Credentials and tokens used for authentication are managed through the application's corresponding mechanisms.
+## 6. Third-Party Content and Services
 
-The use of Minecraft and a Microsoft account remains subject to the terms and conditions of their respective owners.
+6.1. Kindyr makes it easier to search for, download and install Third-Party Content from the catalogs of the Third-Party Services, with which it communicates directly. Some of that content, as well as certain version and loader files, may be downloaded from other hosts indicated by those catalogs or by the files themselves (for example, the files of a `.mrpack` modpack or the libraries listed in the Minecraft and loader metadata). Loryq does not create or host such content, and does not control the security, legality or availability of the content, of those hosts or of the services.
 
----
+6.2. Third-Party Content may contain errors, incompatibilities or malicious code, and may run code on the User's device while Minecraft is running. The User must only install content from trusted sources and is responsible for reviewing and complying with the applicable licenses and conditions.
 
-## 5. Offline Mode
+6.3. Each Third-Party Service is governed by its own terms and policies. Loryq does not guarantee their availability, functionality or continuity. The modification, interruption or withdrawal of a service may affect Kindyr's features without giving rise to any liability for Loryq.
 
-Kindyr may allow the creation and use of **offline** profiles.
+6.4. Kindyr endeavors to use the APIs of the Third-Party Services in accordance with their terms of use. The User must not use Kindyr to abuse those APIs or to circumvent their restrictions.
 
-Offline mode does not constitute authentication against official Minecraft services and may not be compatible with servers that require official authentication.
+6.5. The descriptions of Modrinth and CurseForge projects may include images hosted on websites chosen by their author. When displaying them, Kindyr requests those images from such websites, which receive the User's IP address and user agent. Loryq does not control those websites.
 
-The user is responsible for using this function only in a legitimate manner and in accordance with applicable terms.
+## 7. Acceptable use
 
----
+7.1. The User undertakes not to use Kindyr to: (a) carry out unlawful activities; (b) distribute malware or other malicious software; (c) attempt to compromise third-party services or circumvent their security measures; (d) present Kindyr, or a modified version, as official software of Minecraft, Microsoft, Mojang or any other third party; (e) use third-party trademarks or logos in a way that suggests a non-existent affiliation or endorsement.
 
-## 6. Third-Party Content
+7.2. Modified versions that are redistributed may not be presented as the official version of Kindyr or as endorsed by Loryq, and must clearly identify the changes made. This does not restrict the rights granted by the GPL-3.0-or-later license.
 
-Kindyr allows you to search, download, and install content provided by third parties, including but not limited to:
+## 8. Intellectual property and license
 
-- mods;
-- modpacks;
-- resource packs;
-- shaders;
-- datapacks;
-- plugins;
-- loaders;
-- other Minecraft-related files.
+8.1. Kindyr is an independent project. It is not an official product of Minecraft, Mojang, Microsoft, Xbox, CurseForge, Modrinth, Fabric, Forge, NeoForge, Quilt, Adoptium, GitHub or Discord, nor is it sponsored, approved or endorsed by them. Third-party trademarks and names belong to their respective owners and are mentioned only to indicate compatibility.
 
-This content is **not created, controlled, or guaranteed by Kindyr**.
+8.2. Kindyr's source code is distributed under the GNU GPL v3.0 or later license (GPL-3.0-or-later), the text of which is included in the LICENSE file of the repository and which governs the rights to copy, modify and redistribute the code. In the event of a conflict between these Terms and that license regarding the code, the license shall prevail.
 
-Mods, modpacks, loaders, and other content may contain bugs, incompatibilities, or unexpected behavior. The user is responsible for reviewing and accepting the licenses and terms applicable to the content they install.
+8.3. The Kindyr name and logo are not covered by the code license. Dependencies and other third-party materials are governed by their own licenses.
 
-Kindyr does not guarantee the safety, availability, compatibility, or legality of content provided by third parties.
+8.4. Kindyr's license does not grant any rights over Minecraft or over third-party trademarks or content.
 
----
+## 9. Copyright claims
 
-## 7. Third-Party Services
+9.1. Anyone who believes that something accessible through Kindyr infringes their copyright or trademarks may notify KindyrSupport@gmail.com, indicating, as far as possible: (a) their identity and contact details; (b) the affected work or trademark; (c) the location of the disputed material; (d) a good-faith statement on the accuracy of the information; and (e) their signature.
 
-Kindyr may communicate directly with external services, including services related to:
+9.2. Since Kindyr does not host Third-Party Content, Loryq may remove the reference to the material within Kindyr and, where appropriate, forward the claim to the service that hosts it. This procedure is a contact channel and does not replace other remedies provided by law.
 
-- Microsoft and Xbox;
-- Minecraft and Mojang;
-- Modrinth and CurseForge;
-- Adoptium;
-- GitHub;
-- Fabric;
-- Forge;
-- NeoForge;
-- Quilt;
-- other repositories or services necessary for certain functions.
+## 10. Downloads, updates and security
 
-The use of these services may be subject to their own terms, policies, licenses, and conditions.
+10.1. Kindyr may download and run the components needed for it to work, such as Java and Minecraft versions, loaders and Third-Party Content.
 
-Kindyr does not control the availability, functionality, content, policies, or changes made by these services.
+10.2. Kindyr is distributed through the project's official channels: the website https://kindyrlauncher.pages.dev/ and the GitHub releases at https://github.com/iDontrixss/KindyrLauncher/releases. Users are advised to download the software only from those channels. Kindyr is distributed for Windows, through an installer, and, on an experimental basis, for Linux, in the AppImage, `.deb` and `.rpm` formats.
 
-An interruption, modification, or removal of a third-party service may affect certain functions of Kindyr.
+10.3. Kindyr automatically checks for available updates when it starts and every 30 minutes thereafter; the User can also check manually from Settings. Downloading an update requires the User's confirmation. Once downloaded and its signature verified, the update is installed when the User closes Kindyr, without any additional confirmation within Kindyr; on Linux, versions installed through `.deb` or `.rpm` packages may also require the system administrator password. Updates may include fixes, new features and changes needed for compatibility and security. During the beta stage they may be frequent.
 
----
+10.4. Vulnerabilities or security issues must be reported privately to KindyrSupport@gmail.com, in accordance with the SECURITY.md file of the repository, allowing a reasonable period for a fix before public disclosure. Anyone who investigates in good faith, without accessing third-party data, without damaging services and without disclosing the flaw before it is fixed, will not be subject to legal action by Loryq in connection with that investigation. This commitment binds only Loryq and does not extend to actions that third parties, such as Microsoft, GitHub or other Third-Party Services, may bring.
 
-## 8. Downloads and Execution of Software
+## 11. Privacy
 
-Kindyr may download and execute components necessary to provide its functions, including Java versions, Minecraft, loaders, and third-party content.
+11.1. Kindyr does not include its own telemetry or tracking systems. Some features require communication with Third-Party Services, which receive the technical and operational data needed for each feature, such as the IP address. These include: Discord presence, enabled by default and which can be turned off in Settings; identification of installed mods through their hash with Modrinth; and retrieval of avatars and skins through mc-heads.net, which receives the account identifier (UUID).
 
-When installing third-party content, the user acknowledges that such content may execute code on their system as part of Minecraft's operation.
+11.2. Data handling is described in detail in the Privacy Policy, which is a separate document.
 
-The user should only install content they trust and keep backups of their important data.
+## 12. Disclaimer of warranties
 
----
+12.1. To the maximum extent permitted by law, Kindyr is provided "as is" and "as available", without warranties of any kind, express or implied, including warranties of uninterrupted or error-free operation, compatibility and fitness for a particular purpose.
 
-## 9. Updates
+## 13. Limitation of liability
 
-Kindyr may check for and download application updates from the corresponding distribution channels.
+13.1. To the maximum extent permitted by law, Loryq shall not be liable for indirect damages, loss of profits or loss of data, files or worlds arising from the use of or inability to use Kindyr, nor for problems caused by Third-Party Content or Services, modifications made by the User, incompatible mods or loaders, hardware or operating system failures, connection problems, or acts of God or force majeure.
 
-Updates may include fixes, new features, operational changes, or modifications necessary to maintain the compatibility and security of the application.
+13.2. This clause does not cover damages attributable to Loryq's own acts or omissions for which the law imposes liability.
 
-The beta version may receive frequent changes.
+13.3. Nothing in these Terms excludes liability for willful misconduct or gross negligence, the non-waivable rights that the law grants to the User as a consumer, or any liability that cannot legally be excluded or limited.
 
----
+## 14. Changes
 
-## 10. Permitted Use
+14.1. Loryq may modify Kindyr and these Terms. Changes will be published in the official repository and on the website and, when substantial, will also be communicated, whenever technically possible, within the application at least 15 days before they take effect, unless they are required for legal or security reasons.
 
-You may use, copy, modify, and redistribute Kindyr's code in accordance with the software license applicable to the project.
+14.2. Purely editorial changes, which do not alter the meaning of what was agreed, take effect upon publication. Substantial changes do not retroactively modify the conditions accepted by the User and, when they alter the User's rights or obligations, will require the User's express acceptance before applying to the affected features; silence will not be considered acceptance. A User who does not agree with a change may stop using Kindyr.
 
-You must not use Kindyr for:
+14.3. The full text of each version of these Terms will be kept in the official repository and may be downloaded.
 
-- illegal activities;
-- distributing malware or other malicious software;
-- deliberately attempting to compromise third-party services;
-- abusing APIs or external services;
-- evading third-party security measures;
-- presenting Kindyr as official software of Minecraft, Microsoft, Mojang, CurseForge, Modrinth, or other third parties;
-- using third-party trademarks or logos in a manner that suggests non-existent affiliation or approval.
+## 15. Term and termination
 
----
+15.1. The User may stop using Kindyr at any time by uninstalling it.
 
-## 11. Open Source and License
+15.2. Loryq may stop distributing or supporting certain versions or platforms. This does not revoke the rights that the GPL-3.0-or-later license grants over copies already distributed.
 
-Kindyr's source code is distributed under the license indicated in the project's **LICENSE** file.
+15.3. Termination does not affect the User's rights under the applicable open-source licenses or rights that cannot legally be limited. Clauses that by their nature must survive, in particular those relating to intellectual property, disclaimer of warranties, limitation of liability and governing law, will remain in force.
 
-Dependencies, libraries, sources, icons, components, and other third-party materials may be subject to different licenses. Such licenses retain their own terms.
+## 16. Governing law and jurisdiction
 
-Kindyr's code license does not grant rights over Minecraft, Microsoft, Mojang, CurseForge, Modrinth, or any other content or trademarks belonging to third parties.
+16.1. These Terms are governed by the laws of the Oriental Republic of Uruguay.
 
----
+16.2. Unless mandatory rules of another jurisdiction apply, any dispute shall be submitted to the competent courts of the city of Montevideo, without prejudice to the mandatory consumer protection and private international law rules that apply according to the User's place of residence.
 
-## 12. Trademarks and No Affiliation
+16.3. Before taking any action, the parties are invited to seek an amicable solution by contacting Loryq at KindyrSupport@gmail.com.
 
-Kindyr Launcher is not an official product of Minecraft, Mojang, Microsoft, Xbox, CurseForge, Modrinth, Fabric, Forge, NeoForge, Quilt, Adoptium, GitHub, or any other organization mentioned in these Terms.
+## 17. General provisions
 
-Third-party trademarks and names belong to their respective owners.
+17.1. These Terms, the Privacy Policy and the applicable open-source licenses constitute the entire agreement between the User and Loryq regarding Kindyr.
 
-Kindyr is provided as an independent project and should not be interpreted as sponsored, approved, associated, or endorsed by such third parties unless expressly stated otherwise.
+17.2. If any provision is found to be invalid or unenforceable, the remaining provisions will remain in force to the extent permitted by law. Failure to exercise a right does not constitute a waiver of it.
 
----
+17.3. Where translations exist, the Spanish text shall prevail.
 
-## 13. Privacy
-
-Kindyr **does not currently operate its own systems for telemetry, analytics, advertising, tracking, accounts, or cloud synchronization**.
-
-However, certain functions require communication with third-party services and may involve sending or receiving information necessary to provide those functions.
-
-Third-party services may process information in accordance with their own privacy policies, terms, and applicable practices.
-
-Data processing and locally stored information are explained in more detail in Kindyr's **Privacy Policy**.
-
-The Privacy Policy is part of the project documentation but constitutes a separate document from these Terms.
-
----
-
-## 14. Availability and Liability
-
-Kindyr is provided during its beta stage **without warranty of continuous availability, absence of errors, or universal compatibility**.
-
-To the maximum extent permitted by applicable law, it is not guaranteed that Kindyr will function without interruptions, data loss, errors, incompatibilities, or changes derived from external services.
-
-The user is responsible for maintaining backups and evaluating third-party content they choose to install.
-
-Nothing in these Terms is intended to exclude or limit consumer rights or liabilities that cannot be validly excluded or limited under applicable law.
-
-Kindyr will not be liable, to the extent permitted by law, for problems caused exclusively by:
-
-- modifications made by the user;
-- third-party content;
-- incompatible mods or loaders;
-- custom configurations;
-- loss of files without backup;
-- hardware or operating system failures;
-- interruptions or changes to third-party services;
-- Internet connection problems;
-- version incompatibilities.
-
----
-
-## 15. Changes to Kindyr and These Terms
-
-Kindyr may evolve during its beta development.
-
-We may modify features, documentation, and these Terms to reflect changes in the project, its services, or applicable law.
-
-Minor or editorial changes may be published together with a new version of the Terms.
-
-When a change is material and it is legally necessary to obtain new acceptance, such acceptance will be requested before continuing to use the corresponding functions.
-
-The current version of these Terms will be available together with the official project documentation.
-
----
-
-## 16. Termination of Use
-
-You may stop using Kindyr at any time.
-
-Kindyr may also cease distribution or support for certain versions or platforms.
-
-Termination of Kindyr use does not affect the rights that correspond to the user under applicable software licenses or those rights that cannot be limited by law.
-
----
-
-## 17. Governing Law
-
-These Terms shall be interpreted in accordance with the laws of the **Oriental Republic of Uruguay**, without prejudice to mandatory consumer protection norms or other mandatory provisions that may be applicable to the user based on their jurisdiction.
-
-Any dispute shall be subject to the competent courts in accordance with applicable law, without prejudice to the rights that correspond to the user under mandatory norms.
-
----
-
-## 18. Severability
-
-If any provision of these Terms is considered invalid or inapplicable, the remaining provisions shall remain in effect to the extent permitted by applicable law.
-
----
-
-## 19. Contact
-
-For general inquiries about Kindyr:  
-**KindyrSupport@gmail.com**
-
-To report vulnerabilities or security issues:  
-**KindyrSupport@gmail.com**
-
-Kindyr Launcher  
-Loryq / iDontrixss  
-Uruguay
-
-**Beta version — 2026**
+**Kindyr Launcher** · Loryq (iDontrixss) · Uruguay · Beta version 0.3

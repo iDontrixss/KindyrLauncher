@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-k-background-clear"
+description = "Enables the k_background_clear command without any pre-configured scope."
+commands.allow = ["k_background_clear"]
+
+[[permission]]
+identifier = "deny-k-background-clear"
+description = "Denies the k_background_clear command without any pre-configured scope."
+commands.deny = ["k_background_clear"]

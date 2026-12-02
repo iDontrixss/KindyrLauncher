@@ -2,68 +2,51 @@
 
 > [English](THIRD_PARTY_NOTICES.md)
 
-Kindyr Launcher es software libre bajo **GPL-3.0-or-later** (ver [LICENSE](./LICENSE)). Se puede usar, modificar y compartir, siempre que se mantenga la misma licencia y se entregue el código fuente.
+Kindyr Launcher es software libre bajo **GPL-3.0-or-later** (ver [LICENSE](./LICENSE)). Puedes usarlo, modificarlo y compartirlo, siempre que mantengas la misma licencia y facilites el código fuente.
 
-Kindyr incorpora software y servicios de terceros. Sus licencias y términos prevalecen para esos componentes.
+Kindyr incluye software de terceros y se conecta a servicios de terceros. Para esos componentes prevalecen sus propias licencias y condiciones.
 
-## 1. Servicios externos contactados por Kindyr
+## 1. Servicios externos a los que se conecta Kindyr
 
-Según la función utilizada, la aplicación se comunica directamente con los siguientes servicios. No se envía telemetría propia de Kindyr; solo el tráfico necesario para la función solicitada (versiones, autenticación, búsqueda, descarga). Cada servicio aplica su propia política de privacidad y términos.
+Según la función que se use, la aplicación se comunica directamente con estos servicios. Kindyr no envía telemetría propia: solo el tráfico necesario para la función pedida. Cada servicio aplica su propia política de privacidad y sus condiciones.
 
-| Servicio | Uso en Kindyr | Endpoint principal |
+| Servicio | Uso en Kindyr | Hosts principales |
 |---|---|---|
-| **Microsoft / Xbox / Minecraft Services** | Autenticación Microsoft, Xbox, perfil y skins | `https://api.minecraftservices.com`, `https://authserver.mojang.com`, `https://api.mojang.com`, `https://sessionserver.mojang.com` |
-| **Mojang (Piston)** | Manifiesto de versiones y recursos del juego | `https://piston-meta.mojang.com`, `https://piston-data.mojang.com` |
-| **Modrinth** | Búsqueda, versiones y descarga de mods/modpacks | `https://api.modrinth.com/v2`, `https://cdn.modrinth.com`, `https://modrinth.com` |
-| **CurseForge** | Búsqueda e instalación de mods y modpacks | `https://api.curseforge.com/v1`, `https://www.curseforge.com`, `https://edge.forgecdn.net` |
-| **Adoptium (Eclipse Temurin)** | Distribuciones de Java | `https://api.adoptium.net/v3` |
-| **Fabric** | Metadatos de loader | `https://meta.fabricmc.net/v2` |
-| **Quilt** | Metadatos de loader | `https://meta.quiltmc.org/v3` |
-| **Forge** | Metadatos y artefactos | `https://maven.minecraftforge.net` |
-| **NeoForge** | Metadatos y artefactos | `https://maven.neoforged.net/releases` |
-| **GitHub** | Comprobación de actualizaciones (releases y manifiesto firmado) | `https://api.github.com/repos/iDontrixss/KindyrLauncher`, `https://github.com/iDontrixss/KindyrLauncher/releases` |
-| **mc-heads.net** | Avatares y previsualización de skins | `https://mc-heads.net` |
-| **jsDelivr / skinview3d** | Librería de render 3D de skins | `https://cdn.jsdelivr.net/npm/skinview3d@3.4.1` |
+| **Microsoft / Xbox / Minecraft Services** | Inicio de sesión, perfil, comprobación de licencia y skins | `login.microsoftonline.com`, `user.auth.xboxlive.com`, `xsts.auth.xboxlive.com`, `api.minecraftservices.com`, `api.mojang.com` |
+| **Mojang** | Manifiesto de versiones, librerías y recursos del juego | `piston-meta.mojang.com`, `piston-data.mojang.com`, `launcher.mojang.com`, `libraries.minecraft.net`, `resources.download.minecraft.net` |
+| **Modrinth** | Búsqueda, versiones y descargas de mods y modpacks | `api.modrinth.com`, `cdn.modrinth.com` |
+| **CurseForge** | Búsqueda e instalación de mods y modpacks | `api.curseforge.com`, `edge.forgecdn.net` |
+| **Adoptium (Eclipse Temurin)** | Descargas de Java | `api.adoptium.net` |
+| **Fabric / Quilt** | Metadatos y librerías de los loaders | `meta.fabricmc.net`, `maven.fabricmc.net`, `meta.quiltmc.org`, `maven.quiltmc.org` |
+| **Forge / NeoForge** | Instaladores y librerías | `maven.minecraftforge.net`, `files.minecraftforge.net`, `maven.neoforged.net` |
+| **Maven Central** | Librerías que piden algunos loaders | `repo1.maven.org`, `repo.maven.apache.org` |
+| **GitHub** | Búsqueda y descarga de actualizaciones | `github.com/iDontrixss/KindyrLauncher`, `api.github.com`, `objects.githubusercontent.com`, `release-assets.githubusercontent.com` |
+| **mc-heads.net** | Avatares y vistas previas de skins | `mc-heads.net` |
+| **Discord** (opcional) | Rich Presence, a través del cliente local de Discord | solo IPC local |
 
-Estos servicios reciben la información técnica normal de una conexión (IP, User-Agent `KindyrLauncher/0.2.0`), sin identificadores propios de Kindyr.
+Estos servicios reciben la información técnica normal de una conexión (dirección IP y el User-Agent `KindyrLauncher/<versión> (github.com/iDontrixss/KindyrLauncher)`), sin identificadores propios de Kindyr.
 
-## 2. Paquetes npm incluidos en el build
+## 2. Entorno de ejecución y librerías
 
-Extraído de `package.json` y verificado contra `pnpm-lock.yaml`. Solo se listan dependencias que llegan al artefacto final; las de `devDependencies` no se empaquetan. Este proyecto usa **pnpm** (no npm); no existe `package-lock.json`.
+- **Tauri 2** y sus plugins oficiales (dialog, single-instance, updater): MIT o Apache-2.0. Entorno de ejecución de la aplicación.
+- **WebView del sistema**: Microsoft Edge WebView2 en Windows y WebKitGTK en Linux. No van incluidos: forman parte del sistema operativo (el instalador de Windows puede descargar el instalador de WebView2 si falta).
+- **Crates de Rust**: la lista completa, con versiones exactas, está en `Cargo.lock` y `app/src-tauri/Cargo.lock`. Las principales: `tokio`, `reqwest`, `serde`, `serde_json`, `aes-gcm`, `sha1`, `sha2`, `flate2`, `tar`, `zip`, con licencia MIT y/o Apache-2.0. `rusqlite` (MIT) incluye **SQLite** (dominio público), que solo se usa para leer en modo de solo lectura las instancias de Modrinth App.
 
-- **Electron 42** — MIT. Runtime del launcher.
-- **XMCL** (`@xmcl/core` 2.15.1, `@xmcl/file-transfer` 2.0.3, `@xmcl/installer` 6.1.2, `@xmcl/unzip` 2.1.2) — MIT. Motor único de instalación/lanzamiento de Minecraft. Se distribuyen desde el monorepo `Voxelum/minecraft-launcher-core-node`; el antiguo `minecraft-launcher-core` (MCLC) fue eliminado del proyecto.
-- **electron-updater 6 / electron-builder 26** — MIT. Actualización y empaquetado NSIS/AppImage.
-- **Font Awesome Free 6.7.2** — Iconos CC BY 4.0, fuentes SIL OFL 1.1, código MIT.
-- **ffmpeg-static 5.3.0** — El paquete npm es GPL-3.0-or-later y distribuye un binario FFmpeg `6.1.1-essentials_build-www.gyan.dev` compilado con `--enable-gpl --enable-version3` (incluye libx264/libx265). **Ese binario es GPL versión 3**, compatible con la licencia GPL-3.0-or-later de Kindyr. Se usa solo para convertir fondos de video locales (`settings-pick-background`). Código fuente de FFmpeg e instrucciones en `https://ffmpeg.org/legal.html` y `https://www.gyan.dev/ffmpeg/builds/`.
-- **msmc 5.0.5** — MIT. Flujo Microsoft/Xbox.
-- **semver 7.8.x** — ISC. Comparación de versiones del actualizador.
-- **tar 7.5.x** — BlueOak-1.0.0. Utilidades de archivos.
-- **yazl 2.5.1** — MIT. Escritura de ZIP (exportación `.mrpack`).
-- **Transitivas fijadas por `overrides`:** `js-yaml` ^4.3.2, `undici` ^7.28.0 (actualizadas vía `pnpm-lock.yaml` para corregir vulnerabilidades).
+## 3. Recursos de la interfaz (incluidos en `app/ui-kindyr/assets`)
 
-## 3. Herramientas de desarrollo (no se empaquetan)
+- **Font Awesome Free 6.7.2**: iconos CC BY 4.0, fuentes SIL OFL 1.1, código MIT. Aviso en `assets/vendor/fontawesome/LICENSE-NOTICE.txt`.
+- **skinview3d** (incluye three.js): MIT. Render 3D de skins, incluido en local en `assets/skinview3d.bundle.js`.
+- **Space Grotesk / JetBrains Mono**: SIL Open Font License 1.1, con sus textos de licencia en `assets/fonts/`.
+- Iconos y logos de la aplicación: propios de Kindyr, bajo GPL-3.0-or-later.
 
-`electron` (dev), `electron-builder`, `knip` — solo para `pnpm start`, `pnpm build:*`, `pnpm perf:knip` y `knip`. No están en el ASAR (ver `scripts/after-pack.js` `FORBIDDEN_ASAR_PATTERNS`).
+## 4. Herramientas de compilación (no se distribuyen)
 
-## 4. Recursos gráficos y fuentes
-
-- **skinview3d 3.4.1** (vía jsDelivr) — MIT. Render de skins en `sections/skins.html`.
-- **Space Grotesk / JetBrains Mono** — SIL Open Font License 1.1. Incluidas en `assets/fonts/` (subconjuntos latin y latin-ext, de Fontsource 5.3.0) con sus textos de licencia.
-- Iconos de la app en `assets/icon.ico`, `assets/logo-*.png` — propios de Kindyr, bajo GPL-3.0-or-later.
-
-## 5. Obligaciones al distribuir
-
-Antes de publicar un artefacto, debe conservarse este archivo dentro del ASAR (`scripts/after-pack.js` verifica `LICENSE` y `THIRD_PARTY_NOTICES*.md` dentro del ASAR) y, como el artefacto incluye el binario FFmpeg GPLv3, acompañarse con este aviso y el acceso al código fuente indicado arriba. Ejecuta `pnpm check:syntax`, `pnpm test`, `pnpm audit --omit=dev` y `pnpm ls --depth 0` en limpio con `pnpm-lock.yaml` sincronizado con `package.json`.
+`@tauri-apps/cli` (MIT o Apache-2.0), la toolchain de Rust y las herramientas del sitio web (`website/`, Astro) solo se usan para compilar y no forman parte de la aplicación instalada.
 
 Referencias:
 
-- https://www.electronjs.org/
-- https://github.com/Voxelum/minecraft-launcher-core-node
+- https://tauri.app/
+- https://developer.microsoft.com/microsoft-edge/webview2/ y https://webkitgtk.org/
 - https://fontawesome.com/license/free
-- https://ffmpeg.org/legal.html
-- https://github.com/eugeneware/ffmpeg-static
-- https://www.gyan.dev/ffmpeg/builds/
-- https://api.modrinth.com, https://api.curseforge.com, https://api.adoptium.net
-- https://meta.fabricmc.net, https://meta.quiltmc.org, https://maven.minecraftforge.net, https://maven.neoforged.net
-- https://mc-heads.net, https://cdn.jsdelivr.net/npm/skinview3d
+- https://github.com/bs-community/skinview3d
+- https://www.sqlite.org/copyright.html

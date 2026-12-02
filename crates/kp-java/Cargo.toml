@@ -1,0 +1,21 @@
+[package]
+name = "kp-java"
+edition.workspace = true
+license.workspace = true
+version.workspace = true
+
+[dependencies]
+flate2 = { version = "1.1.11", default-features = false, features = ["rust_backend"] }
+kp-download = { version = "0.0.1", path = "../kp-download" }
+kp-types = { path = "../kp-types" }
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.154"
+tar = "0.4.46"
+tokio = { version = "1.54.1", features = ["fs", "rt-multi-thread", "macros", "sync"] }
+zip = { version = "9.5.1", default-features = false, features = ["deflate"] }
+
+[dev-dependencies]
+hex = "0.4.3"
+sha2 = "0.11.1"
+tempfile = "3.27.0"
+tokio = { version = "1.54.1", features = ["net", "io-util", "rt-multi-thread", "macros"] }

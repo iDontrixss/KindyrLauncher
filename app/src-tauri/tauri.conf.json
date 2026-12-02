@@ -1,0 +1,40 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "KindyrLauncher",
+  "version": "0.3.0-beta.1",
+  "identifier": "com.kindyr.launcher",
+  "build": { "frontendDist": "../ui-kindyr" },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [
+      { "label": "splash", "title": "Kindyr Launcher", "url": "splash.html", "width": 520, "height": 400, "decorations": false, "resizable": false, "center": true, "backgroundColor": "#121212", "skipTaskbar": false },
+      { "label": "main", "title": "Kindyr Launcher", "width": 900, "height": 600, "minWidth": 900, "minHeight": 600, "decorations": false, "backgroundColor": "#1a1a1a", "center": true, "visible": false, "create": false, "dragDropEnabled": false }
+    ],
+    "security": { "csp": "default-src 'self'; script-src 'self'; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' https: data: blob:; media-src 'self' blob:; font-src 'self' data:; connect-src 'self' ipc: http://ipc.localhost blob:; object-src 'none'; frame-src 'none'; base-uri 'self'; form-action 'self'" }
+  },
+  "bundle": {
+    "active": true, "targets": ["nsis"], "createUpdaterArtifacts": true,
+    "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.png", "icons/icon.ico"],
+    "category": "Game",
+    "shortDescription": "Launcher de Minecraft",
+    "longDescription": "Launcher de Minecraft con instancias, mods y modpacks de Modrinth y CurseForge.",
+    "homepage": "https://github.com/iDontrixss/KindyrLauncher",
+    "license": "GPL-3.0-or-later",
+    "windows": { "webviewInstallMode": { "type": "downloadBootstrapper" } },
+    "linux": {
+      "deb": { "depends": ["libwebkit2gtk-4.1-0", "libgtk-3-0", "procps"], "recommends": ["xdg-utils", "libsecret-tools", "gstreamer1.0-libav", "gstreamer1.0-plugins-good"] },
+      "rpm": { "depends": ["webkit2gtk4.1", "gtk3", "procps-ng"], "recommends": ["xdg-utils", "libsecret"] },
+      "appimage": { "bundleMediaFramework": false }
+    }
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEQ4NUEwRUI5QzlENTM2NDQKUldSRU50WEp1UTVhMkFuNDkvSkdXNHNWcUE4S1dHM25WYWlGVXVjSktLelFHUjRoRUhHSTd4ZnUK",
+      "endpoints": [
+        "https://github.com/iDontrixss/KindyrLauncher/releases/download/updater/latest.json",
+        "https://github.com/iDontrixss/KindyrLauncher/releases/latest/download/latest.json"
+      ],
+      "requireSignedVersion": true
+    }
+  }
+}

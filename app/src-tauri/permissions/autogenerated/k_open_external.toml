@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-k-open-external"
+description = "Enables the k_open_external command without any pre-configured scope."
+commands.allow = ["k_open_external"]
+
+[[permission]]
+identifier = "deny-k-open-external"
+description = "Denies the k_open_external command without any pre-configured scope."
+commands.deny = ["k_open_external"]

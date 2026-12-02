@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-k-cache-purge"
+description = "Enables the k_cache_purge command without any pre-configured scope."
+commands.allow = ["k_cache_purge"]
+
+[[permission]]
+identifier = "deny-k-cache-purge"
+description = "Denies the k_cache_purge command without any pre-configured scope."
+commands.deny = ["k_cache_purge"]

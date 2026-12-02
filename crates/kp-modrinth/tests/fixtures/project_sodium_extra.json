@@ -1,0 +1,33 @@
+{
+  "id": "PtjYWJkn",
+  "slug": "sodium-extra",
+  "title": "Sodium Extra",
+  "project_type": "mod",
+  "description": "A Sodium addon that adds features that shouldn't be in Sodium.",
+  "team": "EfhDgRdO",
+  "client_side": "required",
+  "server_side": "unsupported",
+  "downloads": 106933982,
+  "followers": 13918,
+  "categories": [
+    "cursed",
+    "optimization",
+    "utility"
+  ],
+  "loaders": [
+    "fabric",
+    "neoforge",
+    "quilt"
+  ],
+  "icon_url": "https://cdn.modrinth.com/data/PtjYWJkn/0df4fb22a11e1dcb5e83cb0aadd275b571aca7a9_96.webp",
+  "published": "2021-02-17T04:37:04.928784Z",
+  "updated": "2026-11-12T19:59:50.707906Z",
+  "status": "approved",
+  "body": "# What is Sodium Extra?\nSodium Extra aims to bring most of OptiFine's eye-candy ...",
+  "game_versions": [
+    "26.1.1",
+    "26.1.2",
+    "26.2",
+    "26.3"
+  ]
+}

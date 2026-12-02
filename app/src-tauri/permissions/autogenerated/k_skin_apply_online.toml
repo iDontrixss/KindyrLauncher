@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-k-skin-apply-online"
+description = "Enables the k_skin_apply_online command without any pre-configured scope."
+commands.allow = ["k_skin_apply_online"]
+
+[[permission]]
+identifier = "deny-k-skin-apply-online"
+description = "Denies the k_skin_apply_online command without any pre-configured scope."
+commands.deny = ["k_skin_apply_online"]

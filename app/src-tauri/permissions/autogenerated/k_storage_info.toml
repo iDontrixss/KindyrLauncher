@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-k-storage-info"
+description = "Enables the k_storage_info command without any pre-configured scope."
+commands.allow = ["k_storage_info"]
+
+[[permission]]
+identifier = "deny-k-storage-info"
+description = "Denies the k_storage_info command without any pre-configured scope."
+commands.deny = ["k_storage_info"]

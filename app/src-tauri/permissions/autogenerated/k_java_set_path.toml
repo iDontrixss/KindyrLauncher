@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-k-java-set-path"
+description = "Enables the k_java_set_path command without any pre-configured scope."
+commands.allow = ["k_java_set_path"]
+
+[[permission]]
+identifier = "deny-k-java-set-path"
+description = "Denies the k_java_set_path command without any pre-configured scope."
+commands.deny = ["k_java_set_path"]

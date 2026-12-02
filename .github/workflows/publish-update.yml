@@ -1,0 +1,120 @@
+# Canal fijo del updater: copia el latest.json de la release recién publicada a la release `updater`.
+#
+# Por qué existe: el updater (app/src-tauri/tauri.conf.json, plugins.updater.endpoints) consulta primero
+#   https://github.com/<repo>/releases/download/updater/latest.json
+# La ruta `releases/latest/download/latest.json` no sirve para las betas, porque GitHub nunca considera "Latest" a
+# una pre-release. Con solo esa ruta, ninguna beta publicada como pre-release llegaría por actualización.
+#
+# Cuándo corre: al publicar una release, también si es pre-release. Publicar es la aprobación: el borrador que crea
+# release.yml no llega a nadie hasta que el dueño lo publica a mano. Con workflow_dispatch se puede repetir para un
+# tag concreto, por ejemplo para volver a apuntar el canal a una versión anterior a propósito (con `force`).
+#
+# Controles:
+#   - Solo tags vX.Y.Z[-pre]. La release no puede ser un borrador.
+#   - latest.json debe ser de la misma versión que el tag, y todas sus URLs deben apuntar a esa misma release y
+#     llevar firma. Las firmas no se tocan: el launcher verifica cada paquete con la clave pública de tauri.conf.json.
+#   - No baja de versión: si el canal ya anuncia una versión mayor, no se toca (salvo dispatch con `force`).
+#   - La release `updater` se crea sola la primera vez, como pre-release, para que nunca figure como "Latest".
+#     Su tag no es semver, así que el historial de versiones del launcher (cmd_updater.rs) la ignora.
+
+name: Publicar actualización
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag de la release cuyo latest.json pasa al canal (p. ej. v0.3.0-beta.1)"
+        required: true
+      force:
+        description: "Permitir que el canal baje de versión"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: updater-channel
+  cancel-in-progress: false
+
+jobs:
+  channel:
+    name: Copiar latest.json al canal updater
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write   # subir latest.json a la release `updater` (y crearla la primera vez)
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      REPO: ${{ github.repository }}
+      TAG: ${{ github.event_name == 'release' && github.event.release.tag_name || inputs.tag }}
+      FORCE: ${{ github.event_name == 'workflow_dispatch' && inputs.force || false }}
+      DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+      CHANNEL: updater
+    steps:
+      - name: Comprobar latest.json y copiarlo al canal
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          if ! [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "::notice::'$TAG' no es un tag de versión (vX.Y.Z[-pre]); el canal no se toca."
+            exit 0
+          fi
+          version="${TAG#v}"
+
+          if [ "$(gh release view "$TAG" --repo "$REPO" --json isDraft --jq .isDraft)" = "true" ]; then
+            echo "::error::$TAG es un borrador: publícalo antes de pasarlo al canal."
+            exit 1
+          fi
+
+          mkdir -p nuevo actual
+          gh release download "$TAG" --repo "$REPO" --pattern latest.json --dir nuevo
+
+          if ! jq -e --arg v "$version" '.version == $v' nuevo/latest.json > /dev/null; then
+            echo "::error::El latest.json de $TAG no es de la versión $version."
+            exit 1
+          fi
+          prefix="https://github.com/$REPO/releases/download/$TAG/"
+          if ! jq -e --arg p "$prefix" '(.platforms | length) > 0 and all(.platforms[]; (.url | startswith($p)) and ((.signature // "") | length) > 0)' nuevo/latest.json > /dev/null; then
+            echo "::error::Alguna plataforma de latest.json no tiene firma o no apunta a la release $TAG."
+            exit 1
+          fi
+
+          # Devuelve 0 si la versión semver $1 es mayor que $2 (con la precedencia de las pre-releases).
+          mayor() {
+            node -e '
+              const p = s => { const [c, pre] = String(s).split("+")[0].split(/-(.*)/s); return { c: c.split(".").map(Number), pre: pre ? pre.split(".") : [] }; };
+              const cmp = (x, y) => {
+                for (let i = 0; i < 3; i++) if (x.c[i] !== y.c[i]) return x.c[i] - y.c[i];
+                if (!x.pre.length || !y.pre.length) return (x.pre.length ? 0 : 1) - (y.pre.length ? 0 : 1);
+                for (let i = 0; i < Math.min(x.pre.length, y.pre.length); i++) {
+                  const a = x.pre[i], b = y.pre[i], na = /^\d+$/.test(a), nb = /^\d+$/.test(b);
+                  if (na && nb) { if (+a !== +b) return +a - +b; }
+                  else if (na !== nb) return na ? -1 : 1;
+                  else if (a !== b) return a < b ? -1 : 1;
+                }
+                return x.pre.length - y.pre.length;
+              };
+              process.exit(cmp(p(process.argv[1]), p(process.argv[2])) > 0 ? 0 : 1);
+            ' "$1" "$2"
+          }
+
+          if gh release view "$CHANNEL" --repo "$REPO" > /dev/null 2>&1; then
+            if gh release download "$CHANNEL" --repo "$REPO" --pattern latest.json --dir actual 2> /dev/null; then
+              actual=$(jq -r '.version // ""' actual/latest.json)
+              if [ -n "$actual" ] && [ "$FORCE" != "true" ] && mayor "$actual" "$version"; then
+                echo "::notice::El canal ya anuncia $actual, mayor que $version; no se toca."
+                exit 0
+              fi
+            fi
+          else
+            gh release create "$CHANNEL" --repo "$REPO" --prerelease --target "$DEFAULT_BRANCH" \
+              --title "Canal del actualizador (no es una versión)" \
+              --notes "Solo contiene latest.json, que Kindyr Launcher consulta para saber si hay una versión nueva. Las descargas están en cada release."
+          fi
+
+          gh release upload "$CHANNEL" nuevo/latest.json --repo "$REPO" --clobber
+          echo "::notice::Canal $CHANNEL apuntando a $version."

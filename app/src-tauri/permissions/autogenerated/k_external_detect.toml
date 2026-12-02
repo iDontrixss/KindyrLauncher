@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-k-external-detect"
+description = "Enables the k_external_detect command without any pre-configured scope."
+commands.allow = ["k_external_detect"]
+
+[[permission]]
+identifier = "deny-k-external-detect"
+description = "Denies the k_external_detect command without any pre-configured scope."
+commands.deny = ["k_external_detect"]

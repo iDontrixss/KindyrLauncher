@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-k-background-pick"
+description = "Enables the k_background_pick command without any pre-configured scope."
+commands.allow = ["k_background_pick"]
+
+[[permission]]
+identifier = "deny-k-background-pick"
+description = "Denies the k_background_pick command without any pre-configured scope."
+commands.deny = ["k_background_pick"]

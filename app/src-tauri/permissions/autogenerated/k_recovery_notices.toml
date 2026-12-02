@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-k-recovery-notices"
+description = "Enables the k_recovery_notices command without any pre-configured scope."
+commands.allow = ["k_recovery_notices"]
+
+[[permission]]
+identifier = "deny-k-recovery-notices"
+description = "Denies the k_recovery_notices command without any pre-configured scope."
+commands.deny = ["k_recovery_notices"]

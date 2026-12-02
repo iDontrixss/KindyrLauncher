@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-k-skin-save-local"
+description = "Enables the k_skin_save_local command without any pre-configured scope."
+commands.allow = ["k_skin_save_local"]
+
+[[permission]]
+identifier = "deny-k-skin-save-local"
+description = "Denies the k_skin_save_local command without any pre-configured scope."
+commands.deny = ["k_skin_save_local"]

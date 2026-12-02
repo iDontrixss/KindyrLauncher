@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-k-modrinth-install"
+description = "Enables the k_modrinth_install command without any pre-configured scope."
+commands.allow = ["k_modrinth_install"]
+
+[[permission]]
+identifier = "deny-k-modrinth-install"
+description = "Denies the k_modrinth_install command without any pre-configured scope."
+commands.deny = ["k_modrinth_install"]

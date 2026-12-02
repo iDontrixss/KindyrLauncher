@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-k-content-list"
+description = "Enables the k_content_list command without any pre-configured scope."
+commands.allow = ["k_content_list"]
+
+[[permission]]
+identifier = "deny-k-content-list"
+description = "Denies the k_content_list command without any pre-configured scope."
+commands.deny = ["k_content_list"]

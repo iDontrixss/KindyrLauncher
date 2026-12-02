@@ -1,0 +1,14 @@
+Font Awesome Free 6.7.2 (https://fontawesome.com), incluido sin modificar en este directorio:
+  css/all.min.css                 (cabecera del propio archivo: Font Awesome Free 6.7.2, Copyright 2024 Fonticons, Inc.)
+  webfonts/fa-solid-900.woff2     (fuente de iconos "solid")
+  webfonts/fa-regular-400.woff2   (fuente de iconos "regular")
+  webfonts/fa-brands-400.woff2    (fuente de iconos "brands")
+
+Licencia (declarada en la cabecera de all.min.css): https://fontawesome.com/license/free
+  Iconos: CC BY 4.0
+  Fuentes: SIL Open Font License 1.1
+  Código (CSS): MIT License
+
+Pendiente: el paquete npm instalado no traía el archivo LICENSE.txt completo; el texto íntegro de las licencias
+debe añadirse desde el paquete oficial @fortawesome/fontawesome-free@6.7.2 antes de publicar.
+Los archivos .ttf no se copian: la hoja CSS prefiere woff2 y WebView2 lo soporta.

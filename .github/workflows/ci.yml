@@ -1,76 +1,78 @@
+# CI del prototipo Tauri 2 de KindyrLauncher (workspace Rust en la raiz + app Tauri en app/src-tauri + UI en app/).
+# Replica en local con: pwsh scripts/ci-local.ps1
+#
+# Notas:
+# - Sin `cargo fmt --check`: el codigo actual NO esta formateado con rustfmt (cientos de lineas). Anadir el paso
+#   cuando se formatee el repo.
+# - Clippy sin `-D warnings`: hay warnings existentes (~54 en el workspace). Endurecer cuando se limpien.
+# - No hay secretos en CI: build.rs tolera la ausencia de curseforge-embedded.json (la key de CurseForge solo
+#   hace falta en release.yml).
+# - Actions fijadas a tag mayor o a SHA. Swatinem/rust-cache esta fijado a SHA del tag v2.9.3.
+
 name: CI
 
 on:
   push:
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
 
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  validate:
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest, windows-latest]
-    runs-on: ${{ matrix.os }}
-    steps:
-      - uses: actions/checkout@v5
-      - uses: pnpm/action-setup@v4
-        with:
-          version: 12
-      - uses: actions/setup-node@v5
-        with:
-          node-version: 24
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm check:syntax
-      - run: pnpm check:innerhtml
-      - run: pnpm check:csp
-      # Los tests de seguridad del renderer (saneador, file://, permisos)
-      # arrancan Electron real: en Linux necesitan un display virtual.
-      - name: pnpm test
-        shell: bash
-        run: |
-          if [ "$RUNNER_OS" = "Linux" ]; then xvfb-run -a pnpm test; else pnpm test; fi
-      - run: pnpm audit --prod --ignore-registry-errors --audit-level high
-      - run: pnpm ls --depth 0
-
-  package-linux:
-    needs: validate
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v5
-      - uses: pnpm/action-setup@v4
-        with:
-          version: 12
-      - uses: actions/setup-node@v5
-        with:
-          node-version: 24
-      - run: pnpm install --frozen-lockfile
-      # Key CurseForge embebida: genera curseforge-embedded.json (gitignored)
-      # dentro del ASAR. Requiere el secret CURSEFORGE_API_KEY en el repo.
-      # Sin secret, after-pack falla con mensaje claro (el build no es portable).
-      - run: node scripts/obfuscate-curseforge-key.js
-        env:
-          CURSEFORGE_API_KEY: ${{ secrets.CURSEFORGE_API_KEY }}
-      # --publish never: no se publica nada, pero electron-builder 26 igual
-      # resuelve el provider github en CI y exige GH_TOKEN (falla sin él).
-      # GITHUB_TOKEN lo provee GitHub solo; con publish=never es solo lectura.
-      - run: pnpm build:linux -- --publish never
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          # Artefacto de CI, nunca se publica: se permite sin clave de
-          # actualización (afterPack lo exige para instaladores de release).
-          KINDYR_ALLOW_NO_UPDATE_KEYS: '1'
-      - uses: actions/upload-artifact@v5
-        with:
-          name: kindyr-linux
-          path: dist/*.AppImage
-          if-no-files-found: error
-
-  package-windows:
-    needs: validate
+  rust-workspace:
+    name: Rust workspace (raiz)
     runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+      # Rust estable ya viene instalado en los runners de GitHub; solo aseguramos clippy.
+      - name: Toolchain
+        run: |
+          rustup component add clippy
+          cargo --version
+          cargo clippy --version
+      - name: Caché de Cargo
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: ". -> target"
+      - name: Clippy (workspace)
+        run: cargo clippy --workspace --all-targets
+      - name: Tests (workspace)
+        run: cargo test --workspace
+
+  rust-tauri-app:
+    name: Rust app Tauri (app/src-tauri)
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+      - name: Toolchain
+        run: |
+          rustup component add clippy
+          cargo --version
+      - name: Caché de Cargo
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: "app/src-tauri -> target"
+      - name: Check
+        working-directory: app/src-tauri
+        run: cargo check --all-targets
+      - name: Clippy
+        working-directory: app/src-tauri
+        run: cargo clippy --all-targets
+      - name: Tests
+        working-directory: app/src-tauri
+        run: cargo test
+
+  audit-and-ipc:
+    name: Auditoria de dependencias y cobertura IPC
+    runs-on: windows-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v5
       - uses: pnpm/action-setup@v4
@@ -79,19 +81,66 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: 24
-      - run: pnpm install --frozen-lockfile
-      # Key CurseForge embebida (ver nota en package-linux).
-      - run: node scripts/obfuscate-curseforge-key.js
-        env:
-          CURSEFORGE_API_KEY: ${{ secrets.CURSEFORGE_API_KEY }}
-      # --publish never: ver nota en package-linux (GH_TOKEN requerido igual).
-      - run: pnpm build:win -- --publish never
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          # Ver nota en package-linux: artefacto de CI sin publicar.
-          KINDYR_ALLOW_NO_UPDATE_KEYS: '1'
-      - uses: actions/upload-artifact@v5
+      - name: Instalar dependencias de la app (lockfile congelado)
+        working-directory: app
+        run: pnpm install --frozen-lockfile
+      # Sin --ignore-registry-errors (S1-08): si el registro falla, el paso falla; no se da el audit por bueno en silencio.
+      - name: pnpm audit (app)
+        working-directory: app
+        run: pnpm audit --prod --audit-level high
+      - name: Instalar cargo-audit (version fijada)
+        run: cargo install cargo-audit --version 0.23.0 --locked
+      - name: cargo audit (workspace raiz)
+        run: cargo audit --file Cargo.lock
+      - name: cargo audit (app/src-tauri)
+        run: cargo audit --file app/src-tauri/Cargo.lock
+      - name: Cobertura IPC (invoke vs generate_handler vs capabilities)
+        run: node scripts/cobertura-ipc.mjs
+      - name: Traducciones (es/en/ru/pt y claves usadas)
+        run: node scripts/i18n-check.mjs
+      - name: Trinquete de innerHTML (no puede subir respecto a la línea base)
+        run: node scripts/check-innerhtml.mjs
+
+  # Linux (L-03, L-17): compila y prueba las ramas cfg(unix), que en Windows nunca se ejecutan.
+  # ubuntu-22.04 (glibc 2.35) es el mismo runner que el build de release. No hace falta pnpm:
+  # generate_context! solo necesita frontendDist, que es un directorio estatico.
+  linux-workspace-and-app:
+    name: Linux (workspace y app Tauri)
+    runs-on: ubuntu-22.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+      - name: Dependencias del sistema (WebKitGTK 4.1, GTK 3, D-Bus)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential pkg-config libwebkit2gtk-4.1-dev libgtk-3-dev librsvg2-dev libdbus-1-dev patchelf
+          # No hacen falta libayatana-appindicator3-dev ni libxdo-dev: la app no tiene bandeja.
+      - name: Caché de Cargo
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
-          name: kindyr-windows
-          path: dist/*.exe
-          if-no-files-found: error
+          workspaces: |
+            .
+            app/src-tauri
+      - name: Tests (workspace, lockfile exigido)
+        run: cargo test --workspace --locked
+      - name: Check (app/src-tauri, lockfile exigido)
+        working-directory: app/src-tauri
+        run: cargo check --all-targets --locked
+
+  # Informativo: ejecuta los tests #[ignore]. Hoy incluyen bugs de seguridad abiertos (SEC-02, SEC-04, SEC-07)
+  # y pruebas con red real (Adoptium, api.modrinth.com, Maven de Forge), que necesitan variables de entorno.
+  # No bloquea la CI. Al cerrar los bugs, quitar continue-on-error para que vuelva a ser un paso obligatorio.
+  security-pending:
+    name: Tests ignorados (informativo)
+    runs-on: windows-latest
+    timeout-minutes: 60
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v5
+      - name: Caché de Cargo
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: ". -> target"
+      - name: Tests ignorados (workspace)
+        run: cargo test --workspace -- --ignored

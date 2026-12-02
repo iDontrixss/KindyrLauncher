@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-k-instance-create"
+description = "Enables the k_instance_create command without any pre-configured scope."
+commands.allow = ["k_instance_create"]
+
+[[permission]]
+identifier = "deny-k-instance-create"
+description = "Denies the k_instance_create command without any pre-configured scope."
+commands.deny = ["k_instance_create"]

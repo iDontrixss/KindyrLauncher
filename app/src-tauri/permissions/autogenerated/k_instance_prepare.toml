@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-k-instance-prepare"
+description = "Enables the k_instance_prepare command without any pre-configured scope."
+commands.allow = ["k_instance_prepare"]
+
+[[permission]]
+identifier = "deny-k-instance-prepare"
+description = "Denies the k_instance_prepare command without any pre-configured scope."
+commands.deny = ["k_instance_prepare"]
