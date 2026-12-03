@@ -1,0 +1,62 @@
+[
+  {
+    "loader": {
+      "maven": "org.quiltmc:quilt-loader:0.20.0-beta.9",
+      "version": "0.20.0-beta.9",
+      "build": 9,
+      "separator": "."
+    },
+    "intermediary": {
+      "maven": "net.fabricmc:intermediary:1.21.1",
+      "version": "1.21.1"
+    }
+  },
+  {
+    "loader": {
+      "maven": "org.quiltmc:quilt-loader:0.24.0",
+      "version": "0.24.0",
+      "build": 0,
+      "separator": "."
+    },
+    "intermediary": {
+      "maven": "net.fabricmc:intermediary:1.21.1",
+      "version": "1.21.1"
+    }
+  },
+  {
+    "loader": {
+      "maven": "org.quiltmc:quilt-loader:0.23.1",
+      "version": "0.23.1",
+      "build": 1,
+      "separator": "."
+    },
+    "intermediary": {
+      "maven": "net.fabricmc:intermediary:1.21.1",
+      "version": "1.21.1"
+    }
+  },
+  {
+    "loader": {
+      "maven": "org.quiltmc:quilt-loader:0.20.2-beta.1",
+      "version": "0.20.2-beta.1",
+      "build": 1,
+      "separator": "."
+    },
+    "intermediary": {
+      "maven": "net.fabricmc:intermediary:1.21.1",
+      "version": "1.21.1"
+    }
+  },
+  {
+    "loader": {
+      "maven": "org.quiltmc:quilt-loader:0.19.5",
+      "version": "0.19.5",
+      "build": 5,
+      "separator": "."
+    },
+    "intermediary": {
+      "maven": "net.fabricmc:intermediary:1.21.1",
+      "version": "1.21.1"
+    }
+  }
+]

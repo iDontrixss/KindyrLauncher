@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-k-instance-icon-bytes"
+description = "Enables the k_instance_icon_bytes command without any pre-configured scope."
+commands.allow = ["k_instance_icon_bytes"]
+
+[[permission]]
+identifier = "deny-k-instance-icon-bytes"
+description = "Denies the k_instance_icon_bytes command without any pre-configured scope."
+commands.deny = ["k_instance_icon_bytes"]

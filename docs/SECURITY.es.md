@@ -6,8 +6,8 @@
 
 | Versión | Soporte de seguridad |
 |---|---|
-| Última beta (`0.1.0-beta.x`) | ✅ Recibe correcciones |
-| Anteriores (`V1.x`, betas privadas) | ❌ Sin soporte, actualizar |
+| Última beta (`0.3.0-beta.x`, Tauri) | ✅ Recibe correcciones |
+| Anteriores (`0.2.x` y previas, Electron; `V1.x`) | ❌ Sin soporte, actualizar |
 
 ## Reportar una vulnerabilidad
 
@@ -30,10 +30,11 @@ Incluye: impacto, versión afectada, pasos mínimos para reproducir y mitigació
 
 Lo que el diseño garantiza y se audita antes de cada release:
 
-- El renderer no recibe tokens de acceso Microsoft.
-- Las credenciales persistentes requieren cifrado seguro del sistema.
+- La interfaz (WebView) nunca recibe tokens de acceso de Microsoft.
+- Las credenciales guardadas van cifradas (DPAPI en Windows; AES-256-GCM con el llavero del sistema en Linux).
 - El contenido de archivos ZIP no puede escribir fuera de su destino.
-- Las navegaciones y ventanas conservan `contextIsolation`, sandbox y `nodeIntegration` desactivado.
-- Las URLs abiertas o descargadas por IPC se validan en el proceso principal.
+- La ventana no puede salir de la app ni abrir ventanas nuevas; los enlaces se abren en el navegador del sistema. Una Content Security Policy estricta bloquea scripts en línea y remotos.
+- Las URL que se abren o descargan mediante comandos de Tauri se validan en el núcleo de Rust. Las descargas solo vienen de hosts permitidos por HTTPS, con comprobación de hash.
+- Las actualizaciones solo se instalan si su firma minisign coincide con la clave pública incluida en la app.
 
 Sobre tus datos personales, ver [Política de privacidad](legal/PRIVACY.md).

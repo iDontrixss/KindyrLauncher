@@ -1,0 +1,699 @@
+<!DOCTYPE html>
+<!--
+ Kindyr Launcher - Copyright (C) 2026 iDontrixss
+ This program is free software: you can redistribute it and/or modify
+ it under the terms of the GNU General Public License as published by
+ the Free Software Foundation, either version 3 of the License, or
+ (at your option) any later version.
+ SPDX-License-Identifier: GPL-3.0-or-later
+-->
+
+<html lang="es" style="background:#030f2b;color-scheme:dark" data-theme="midnight">
+<head>
+  <meta charset="UTF-8">
+  <!-- CSP (KL-10): sin scripts inline ni manejadores on*= — las acciones de la
+       UI usan data-click/data-args (ui-actions.js) y la lógica de cada sección
+       vive en sections/*.js. style-src mantiene 'unsafe-inline' por los estilos
+       inline de las plantillas (no ejecuta código). -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' https: data: blob:; media-src 'self' blob:; font-src 'self' data:; connect-src 'self' ipc: http://ipc.localhost blob:; object-src 'none'; frame-src 'none'; base-uri 'self'; form-action 'self'">
+  <title>Kindyr Launcher</title>
+  <link rel="stylesheet" href="assets/vendor/fontawesome/css/all.min.css">
+  <link rel="stylesheet" href="assets/fonts/fonts.css">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<!-- Sprite de iconos propios de Kindyr (fuente: assets/icons/kindyr-icons.svg). Uso: <svg class="ico"><use href="#i-home"/></svg> -->
+<svg xmlns="http://www.w3.org/2000/svg" id="kindyr-icons" aria-hidden="true" width="0" height="0" style="position:absolute;width:0;height:0;overflow:hidden">
+<symbol id="i-home" viewBox="0 0 24 24"><path d="M2.5 11.5 12 3l9.5 8.5M5 9.5V21h5.5v-6h3v6H19V9.5"/></symbol>
+<symbol id="i-cube" viewBox="0 0 24 24"><path d="M12 2.5 21 7.5v9l-9 5-9-5v-9zM3 7.5l9 5 9-5M12 12.5v9"/></symbol>
+<symbol id="i-compass" viewBox="0 0 24 24"><path d="M12 2.5a9.5 9.5 0 1 0 0 19 9.5 9.5 0 0 0 0-19z"/><path d="M16 8l-2 6-6 2 2-6z" class="s"/></symbol>
+<symbol id="i-skin" viewBox="0 0 24 24"><path d="M9 3h6v6H9zM4 21v-5.5l3-2.5h10l3 2.5V21z"/></symbol>
+<symbol id="i-gear" viewBox="0 0 24 24"><path d="M10 2.5h4l.8 3 2.2 1.3 3-.9 2 3.5-2.3 2.1v2.9l2.3 2.1-2 3.5-3-.9-2.2 1.3-.8 3h-4l-.8-3L7 18.2l-3 .9-2-3.5 2.3-2.1V10.6L2 8.5 4 5l3 .9L9.2 5.5z"/><path d="M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/></symbol>
+<symbol id="i-play" viewBox="0 0 24 24"><path d="M6.5 3.5 20 12 6.5 20.5z" class="s"/></symbol>
+<symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 5.5h6.5l2.5 3H21V20H3z"/></symbol>
+<symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12M6.5 10l5.5 5.5 5.5-5.5M4 20.5h16"/></symbol>
+<symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V4M6.5 9 12 3.5 17.5 9M4 20.5h16"/></symbol>
+<symbol id="i-trash" viewBox="0 0 24 24"><path d="M3.5 6h17M9 6V3h6v3M5.5 6l1 15h11l1-15M10 10.5v6M14 10.5v6"/></symbol>
+<symbol id="i-edit" viewBox="0 0 24 24"><path d="M3.5 20.5 4.5 15 16 3.5 20.5 8 9 19.5zM13.5 6l4.5 4.5"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 4v16M4 12h16"/></symbol>
+<symbol id="i-close" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M4 12.5 9.5 18 20 6.5"/></symbol>
+<symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.6-5.9M20.5 3.5v5.5H15"/></symbol>
+<symbol id="i-search" viewBox="0 0 24 24"><path d="M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM15.5 15.5 21 21"/></symbol>
+<symbol id="i-copy" viewBox="0 0 24 24"><path d="M8.5 8.5h12v12h-12zM3.5 15.5v-12h12"/></symbol>
+<symbol id="i-import" viewBox="0 0 24 24"><path d="M12 3v11M7 9.5l5 5 5-5M3.5 14.5v6h17v-6"/></symbol>
+<symbol id="i-export" viewBox="0 0 24 24"><path d="M12 14V3M7 7.5l5-5 5 5M3.5 14.5v6h17v-6"/></symbol>
+<symbol id="i-arrow-left" viewBox="0 0 24 24"><path d="M20 12H4.5M10.5 6 4.5 12l6 6"/></symbol>
+<symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M4 12h15.5M13.5 6l6 6-6 6"/></symbol>
+<symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></symbol>
+<symbol id="i-info" viewBox="0 0 24 24"><path d="M12 2.5a9.5 9.5 0 1 0 0 19 9.5 9.5 0 0 0 0-19zM12 11v6M12 7.2v.6"/></symbol>
+<symbol id="i-globe" viewBox="0 0 24 24"><path d="M12 2.5a9.5 9.5 0 1 0 0 19 9.5 9.5 0 0 0 0-19zM2.5 12h19M12 2.5c3.5 3.4 3.5 15.6 0 19M12 2.5c-3.5 3.4-3.5 15.6 0 19"/></symbol>
+<symbol id="i-terminal" viewBox="0 0 24 24"><path d="M3 4.5h18v15H3zM7 9.5l3 2.5-3 2.5M12.5 15h4.5"/></symbol>
+<symbol id="i-list" viewBox="0 0 24 24"><path d="M4 5h16v14H4zM8 9.5h8M8 14h8"/></symbol>
+<symbol id="i-shuffle" viewBox="0 0 24 24"><path d="M3 7h4l9 10h5M3 17h4l2.5-2.8M13.5 9.2 16 7h5M18 4l3 3-3 3M18 14l3 3-3 3"/></symbol>
+<symbol id="i-user" viewBox="0 0 24 24"><path d="M12 3.5a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM4 21v-2.5a5.5 5.5 0 0 1 5.5-5.5h5a5.5 5.5 0 0 1 5.5 5.5V21z"/></symbol>
+<symbol id="i-wrench" viewBox="0 0 24 24"><path d="M14.5 3a5.5 5.5 0 0 0-4.6 7.8L3 17.7 6.3 21l6.9-6.900A5.5 5.5 0 0 0 21 9.500l-3.2 3.2-3-.500-.5-3z"/></symbol>
+<symbol id="i-box" viewBox="0 0 24 24"><path d="M3 8h18v12.500H3zM2.5 3.500h19V8h-19zM10 12.500h4"/></symbol>
+<symbol id="i-sliders" viewBox="0 0 24 24"><path d="M3 6h9M17 6h4M3 12h3M11 12h10M3 18h11M19 18h2M12 3.500v5M6 9.500v5M14 15.500v5"/></symbol>
+<symbol id="i-link-off" viewBox="0 0 24 24"><path d="M9.5 14.5 14.5 9.500M7 12l-2.5 2.500a3.5 3.5 0 0 0 5 5L12 17M12 7l2.5-2.500a3.5 3.5 0 0 1 5 5L17 12M3 3l18 18"/></symbol>
+<symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12zM12 9.500a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z"/></symbol>
+<symbol id="i-filter" viewBox="0 0 24 24"><path d="M3 4.500h18l-7 8.500v7l-4-2V13z"/></symbol>
+</svg>
+
+<header class="topnav" id="topnav">
+  <div class="topnav-brand">
+    <img src="assets/logo-dark.png" alt="Kindyr Logo" class="topnav-logo">
+    <div class="topnav-brand-text">
+      <span class="topnav-brand-name">KINDYR</span>
+      <span class="topnav-brand-ver" id="topnav-brand-ver">v0.2.0-beta.2</span>
+    </div>
+  </div>
+
+  <nav class="topnav-pills" aria-label="Navegación principal" data-i18n-aria-label="nav.main">
+    <button type="button" class="pill-nav active" id="nav-home" data-view-title="Inicio" data-i18n-view-title="nav.home" data-click="loadSection" data-args="[&quot;home&quot;,&quot;$this&quot;]"><svg class="ico" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-home"/></svg><span class="nav-label" data-i18n="nav.home">Inicio</span></button>
+    <button type="button" class="pill-nav" id="nav-instances" data-view-title="Instancias" data-i18n-view-title="nav.instances" data-click="loadSection" data-args="[&quot;instances&quot;,&quot;$this&quot;]"><svg class="ico" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-cube"/></svg><span class="nav-label" data-i18n="nav.instances">Instancias</span></button>
+    <button type="button" class="pill-nav" id="nav-discover" data-view-title="Descubrir" data-i18n-view-title="nav.discover" data-click="openDiscoverSection" data-args="[&quot;$this&quot;]"><svg class="ico" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-compass"/></svg><span class="nav-label" data-i18n="nav.discover">Descubrir</span></button>
+    <button type="button" class="pill-nav" id="nav-skins" data-view-title="Skins" data-i18n-view-title="nav.skins" data-click="loadSection" data-args="[&quot;skins&quot;,&quot;$this&quot;]"><svg class="ico" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-skin"/></svg><span class="nav-label" data-i18n="nav.skins">Skins</span></button>
+    <button type="button" class="pill-nav" id="nav-settings" data-view-title="Ajustes" data-i18n-view-title="nav.settings" data-click="loadSection" data-args="[&quot;settings&quot;,&quot;$this&quot;]"><svg class="ico" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-gear"/></svg><span class="nav-label" data-i18n="nav.settings">Ajustes</span></button>
+  </nav>
+
+  <div class="topnav-right">
+    <button type="button" id="topnav-update-btn" class="pill-nav" style="display:none; background:var(--kindyr-accent); color:var(--kindyr-on-accent); border:2px solid var(--kindyr-ink); box-shadow:2px 2px 0 var(--kindyr-ink); padding:8px 12px; font-size:12px; font-weight:800; margin-right:8px" data-click="showUpdateNotice" title="Actualización disponible"><svg class="ico" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-download"/></svg> <span>Actualizar</span> <span id="topnav-update-ver" style="font-family:'JetBrains Mono',monospace; font-size:10px; opacity:0.8"></span></button>
+    <button type="button" class="topnav-account" data-click="openAccountManager" aria-label="Abrir gestor de cuentas" data-i18n-aria-label="account.open">
+      <div class="avatar" id="nav-avatar">--</div>
+      <div class="topnav-account-text">
+        <span class="topnav-account-name" id="username">Sin cuenta</span>
+        <span class="topnav-account-mode">Sin cuenta</span>
+      </div>
+    </button>
+    <div class="window-controls">
+      <button type="button" class="win-btn win-minimize" data-click="minimizeWindow" aria-label="Minimizar ventana" data-i18n-aria-label="app.window.minimize"></button>
+      <button type="button" class="win-btn win-maximize" data-click="maximizeWindow" aria-label="Maximizar ventana" data-i18n-aria-label="app.window.maximize"></button>
+      <button type="button" class="win-btn win-close" data-click="closeWindow" aria-label="Cerrar ventana" data-i18n-aria-label="app.window.close"></button>
+    </div>
+  </div>
+</header>
+
+<div class="subheader" id="subheader">
+  <button type="button" class="topbar-back" id="topbar-back-btn" data-click="goHomeFromInstance" aria-label="Volver a Inicio" title="Volver a Inicio" data-i18n-aria-label="nav.home" data-i18n-title="nav.home">
+    <svg class="ico" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-arrow-left"/></svg>
+    <span data-i18n="nav.home">Inicio</span>
+  </button>
+  <span class="subheader-title" id="topbar-title" data-i18n-key="nav.home" data-i18n="nav.home">Inicio</span>
+</div>
+
+<div class="modal-backdrop" id="account-modal" data-click="closeAccountManager" data-args="[&quot;$event&quot;]">
+  <div class="account-modal" role="dialog" aria-modal="true" aria-labelledby="account-modal-title" data-stop>
+    <div class="modal-head">
+      <div class="modal-title" id="account-modal-title" data-i18n="account.title">Gestor de cuentas</div>
+      <button type="button" class="modal-close" data-click="closeAccountManager" aria-label="Cerrar" data-i18n-aria-label="app.close">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="account-current">
+        <div class="avatar" id="modal-avatar">--</div>
+        <div class="account-meta">
+          <strong id="modal-current-name">Sin cuenta</strong>
+          <span data-i18n="account.offline">Cuenta offline actual</span>
+        </div>
+      </div>
+
+      <button type="button" class="microsoft-btn" id="ms-login-btn" data-click="loginMicrosoft">
+        <i class="fa-brands fa-microsoft" aria-hidden="true"></i> <span data-i18n="account.ms.login">Iniciar sesión con Microsoft</span>
+      </button>
+      <div id="ms-login-status" class="account-login-status"></div>
+
+      <div class="section-label" data-i18n="account.ms.section">Cuentas Microsoft</div>
+      <div class="account-list" id="ms-account-list"></div>
+      <div class="section-label" data-i18n="account.offline.section">Cuentas offline</div>
+      <div class="account-list" id="account-list"></div>
+
+      <div class="account-form">
+        <label for="new-account-name" class="sr-only" data-i18n="account.placeholder">Nuevo nombre offline</label>
+        <input class="setting-input" id="new-account-name" maxlength="16" placeholder="Nuevo nombre offline" data-i18n-placeholder="account.placeholder">
+        <button type="button" class="primary-btn" data-click="addOfflineAccount" data-i18n="account.add">Añadir</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="confirm-modal" data-click="closeConfirmModal" data-args="[&quot;$event&quot;]">
+  <div class="account-modal" style="max-width:360px;" role="dialog" data-stop>
+    <div class="modal-head">
+      <div class="modal-title" id="confirm-modal-title" data-i18n="confirm.title">Confirmar</div>
+      <button type="button" class="modal-close" data-click="closeConfirmModal" aria-label="Cerrar" data-i18n-aria-label="app.close">×</button>
+    </div>
+    <div class="modal-body">
+      <p id="confirm-modal-message" style="color:var(--kindyr-text);font-size:14px;line-height:1.5;"></p>
+      <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:4px;">
+        <button type="button" class="secondary-btn" data-click="closeConfirmModal" data-i18n="confirm.cancel">Cancelar</button>
+        <button type="button" class="primary-btn" id="confirm-modal-ok" data-click="confirmModalOk" style="background:var(--kindyr-danger);color:#fff;" data-i18n="confirm.delete">Eliminar</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- K-02: aceptación de términos. Bloqueante: sin data-click en el fondo y data-blocking (Escape no lo cierra). -->
+<div class="modal-backdrop" id="terms-modal" data-blocking="true" role="presentation">
+  <div class="account-modal" role="dialog" aria-modal="true" aria-labelledby="terms-modal-title" aria-describedby="terms-modal-text">
+    <div class="modal-head">
+      <div class="modal-title" id="terms-modal-title" data-i18n="terms.title">Términos de uso</div>
+    </div>
+    <div class="modal-body">
+      <p id="terms-modal-text" data-i18n="terms.text" style="color:var(--kindyr-text);font-size:14px;line-height:1.5;">Antes de usar Kindyr, revisa y acepta los Términos de uso y la Política de privacidad. Si no estás de acuerdo, sal de la aplicación.</p>
+      <p class="terms-links">
+        <button type="button" class="terms-link" id="terms-link-terms" data-i18n="terms.linkTerms">Términos de uso</button>
+        <span aria-hidden="true">·</span>
+        <button type="button" class="terms-link" id="terms-link-privacy" data-i18n="terms.linkPrivacy">Política de privacidad</button>
+      </p>
+      <p id="terms-modal-error" role="alert" style="color:#ff5a3c;font-size:13px;min-height:0;"></p>
+      <div class="terms-actions">
+        <button type="button" class="secondary-btn" data-click="closeWindow" data-i18n="terms.exit">Salir</button>
+        <button type="button" class="primary-btn" id="terms-accept-btn" data-i18n="terms.accept">Acepto</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Onboarding de primera vez (termsAcceptedVersion vacío): pantalla completa con el estilo del onboarding original de Electron. Lo controla onboarding.js. -->
+<div class="onboarding-screen" id="onboarding" role="dialog" aria-modal="true" data-i18n-aria-label="onboarding.title" aria-label="Bienvenido a Kindyr" data-step="1" hidden>
+  <div class="onboarding-card">
+    <header class="onboarding-top">
+      <div class="onboarding-chip"><span class="local-icon setup" aria-hidden="true"></span><span>Setup Kindyr</span></div>
+      <button type="button" class="onboarding-close" data-click="closeWindow" aria-label="Cerrar ventana" data-i18n-aria-label="app.window.close"></button>
+    </header>
+    <div class="onboarding-content">
+      <div class="onboarding-body">
+        <div class="onboarding-stage">
+        <div class="onboarding-lead">
+          <div class="onboarding-logo-wrap">
+            <img class="onboarding-logo" id="onboarding-logo" src="assets/logo-dark.png" alt="" aria-hidden="true">
+          </div>
+          <div class="onboarding-counter" id="onboarding-counter" aria-live="polite">Paso 1 de 4</div>
+        </div>
+        <!-- Paso 1: cuenta (Microsoft o offline) -->
+        <section class="onboarding-step" data-step="1">
+          <h2 class="onboarding-step-title" tabindex="-1" data-i18n="onboarding.account.title">Elige tu cuenta</h2>
+          <p class="onboarding-step-desc" data-i18n="onboarding.account.desc">Define cómo vas a jugar en este launcher.</p>
+          <div class="onboarding-grid onboarding-accounts">
+            <button type="button" class="onboarding-option" data-onb-mode="microsoft" aria-pressed="false">
+              <span class="onboarding-option-icon ms" aria-hidden="true"><span class="local-icon ms"></span></span>
+              <span class="onboarding-option-text">
+                <strong data-i18n="onboarding.account.ms">Cuenta Microsoft</strong>
+                <span data-i18n="onboarding.account.msDesc">Inicio de sesión oficial · servidores premium</span>
+              </span>
+            </button>
+            <button type="button" class="onboarding-option" data-onb-mode="offline" aria-pressed="false">
+              <span class="onboarding-option-icon offline" aria-hidden="true"><span class="local-icon offline"></span></span>
+              <span class="onboarding-option-text">
+                <strong data-i18n="onboarding.account.offline">Modo offline</strong>
+                <span data-i18n="onboarding.account.offlineDesc">Sin cuenta · solo servidores sin verificación</span>
+              </span>
+            </button>
+          </div>
+          <div class="onboarding-panel" id="onboarding-ms-panel" hidden>
+            <button type="button" class="microsoft-btn" id="onboarding-ms-login"><i class="fa-brands fa-microsoft" aria-hidden="true"></i> <span data-i18n="account.ms.login">Iniciar sesión con Microsoft</span></button>
+            <p class="onboarding-hint" data-i18n="onboarding.account.msHint">Inicia sesión para continuar.</p>
+            <div class="account-login-status" id="onboarding-ms-status" role="status" aria-live="polite"></div>
+          </div>
+          <div class="onboarding-panel" id="onboarding-offline-panel" hidden>
+            <label class="onboarding-label" for="onboarding-name" data-i18n="onboarding.account.name">Tu nombre de jugador</label>
+            <input class="onboarding-input" id="onboarding-name" maxlength="16" autocomplete="off" aria-describedby="onboarding-name-hint onboarding-name-error">
+            <p class="onboarding-hint" id="onboarding-name-hint" data-i18n="onboarding.account.nameHint">De 3 a 16 letras, números o guiones bajos.</p>
+            <p class="onboarding-error" id="onboarding-name-error" role="alert"></p>
+            <div class="onboarding-notice" role="note">
+              <span class="local-icon warn" aria-hidden="true"></span>
+              <p data-i18n="account.offlineNotice">El modo offline no verifica la licencia de Minecraft. Minecraft: Java Edition es un juego de pago. Para entrar a la mayoría de los servidores en línea necesitas una cuenta de Microsoft con el juego comprado.</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- Paso 2: tema (los mismos temas que Ajustes) -->
+        <section class="onboarding-step" data-step="2" hidden>
+          <h2 class="onboarding-step-title" tabindex="-1" data-i18n="onboarding.theme.title">Elige tu tema</h2>
+          <p class="onboarding-step-desc" data-i18n="onboarding.theme.desc">Puedes cambiarlo en cualquier momento desde Ajustes.</p>
+          <div class="onboarding-grid onboarding-themes">
+            <button type="button" class="onboarding-choice" data-theme="midnight" aria-pressed="false">
+              <span class="onboarding-option-icon tone-midnight" aria-hidden="true"><span class="local-icon theme"></span></span>
+              <span class="onboarding-option-text"><strong data-i18n="settings.theme.midnight">Midnight</strong><span data-i18n="onboarding.theme.midnightDesc">Azul profundo, el clásico de Kindyr</span></span>
+            </button>
+            <button type="button" class="onboarding-choice" data-theme="navy" aria-pressed="false">
+              <span class="onboarding-option-icon tone-navy" aria-hidden="true"><span class="local-icon theme"></span></span>
+              <span class="onboarding-option-text"><strong data-i18n="settings.theme.navy">Navy</strong><span data-i18n="onboarding.theme.navyDesc">Oscuro, compacto y con mucho contraste</span></span>
+            </button>
+            <button type="button" class="onboarding-choice" data-theme="azure" aria-pressed="false">
+              <span class="onboarding-option-icon tone-azure" aria-hidden="true"><span class="local-icon theme"></span></span>
+              <span class="onboarding-option-text"><strong data-i18n="settings.theme.azure">Azure</strong><span data-i18n="onboarding.theme.azureDesc">Azul brillante, más eléctrico</span></span>
+            </button>
+            <button type="button" class="onboarding-choice" data-theme="forest" aria-pressed="false">
+              <span class="onboarding-option-icon tone-forest" aria-hidden="true"><span class="local-icon theme"></span></span>
+              <span class="onboarding-option-text"><strong data-i18n="settings.theme.forest">Forest</strong><span data-i18n="onboarding.theme.forestDesc">Verde oscuro y tranquilo</span></span>
+            </button>
+            <button type="button" class="onboarding-choice" data-theme="crimson" aria-pressed="false">
+              <span class="onboarding-option-icon tone-crimson" aria-hidden="true"><span class="local-icon theme"></span></span>
+              <span class="onboarding-option-text"><strong data-i18n="settings.theme.crimson">Crimson</strong><span data-i18n="onboarding.theme.crimsonDesc">Rojo intenso sobre fondo oscuro</span></span>
+            </button>
+            <button type="button" class="onboarding-choice" data-theme="ember" aria-pressed="false">
+              <span class="onboarding-option-icon tone-ember" aria-hidden="true"><span class="local-icon theme"></span></span>
+              <span class="onboarding-option-text"><strong data-i18n="settings.theme.ember">Ember</strong><span data-i18n="onboarding.theme.emberDesc">Cálido, con tonos naranja tostado</span></span>
+            </button>
+            <button type="button" class="onboarding-choice" data-theme="grape" aria-pressed="false">
+              <span class="onboarding-option-icon tone-grape" aria-hidden="true"><span class="local-icon theme"></span></span>
+              <span class="onboarding-option-text"><strong data-i18n="settings.theme.grape">Grape</strong><span data-i18n="onboarding.theme.grapeDesc">Violeta profundo</span></span>
+            </button>
+            <button type="button" class="onboarding-choice" data-theme="steel" aria-pressed="false">
+              <span class="onboarding-option-icon tone-steel" aria-hidden="true"><span class="local-icon theme"></span></span>
+              <span class="onboarding-option-text"><strong data-i18n="settings.theme.steel">Steel</strong><span data-i18n="onboarding.theme.steelDesc">Claro, limpio y sobrio</span></span>
+            </button>
+            <button type="button" class="onboarding-choice" data-theme="oscuro" aria-pressed="false">
+              <span class="onboarding-option-icon tone-oscuro" aria-hidden="true"><span class="local-icon theme"></span></span>
+              <span class="onboarding-option-text"><strong data-i18n="settings.theme.dark">Oscuro</strong><span data-i18n="onboarding.theme.oscuroDesc">Gris casi negro, sin brillos</span></span>
+            </button>
+          </div>
+        </section>
+
+        <!-- Paso 3: idioma (los mismos idiomas que Ajustes). Las descripciones van en su propio idioma, como en el original. -->
+        <section class="onboarding-step" data-step="3" hidden>
+          <h2 class="onboarding-step-title" tabindex="-1" data-i18n="onboarding.lang.title">Elige tu idioma</h2>
+          <p class="onboarding-step-desc" data-i18n="onboarding.lang.desc">La interfaz cambia al instante.</p>
+          <div class="onboarding-grid onboarding-langs">
+            <button type="button" class="onboarding-choice" data-lang="es" aria-pressed="false">
+              <span class="onboarding-option-icon lang" aria-hidden="true"><span class="local-icon lang"></span></span>
+              <span class="onboarding-option-text"><strong>Español</strong><span>Interfaz en español</span></span>
+            </button>
+            <button type="button" class="onboarding-choice" data-lang="en" aria-pressed="false">
+              <span class="onboarding-option-icon lang" aria-hidden="true"><span class="local-icon lang"></span></span>
+              <span class="onboarding-option-text"><strong>English</strong><span>Interface in English</span></span>
+            </button>
+            <button type="button" class="onboarding-choice" data-lang="ru" aria-pressed="false">
+              <span class="onboarding-option-icon lang" aria-hidden="true"><span class="local-icon lang"></span></span>
+              <span class="onboarding-option-text"><strong>Русский</strong><span>Интерфейс на русском</span></span>
+            </button>
+            <button type="button" class="onboarding-choice" data-lang="pt" aria-pressed="false">
+              <span class="onboarding-option-icon lang" aria-hidden="true"><span class="local-icon lang"></span></span>
+              <span class="onboarding-option-text"><strong>Português</strong><span>Interface em português</span></span>
+            </button>
+          </div>
+        </section>
+
+        <!-- Paso 4: Términos de uso y Política de privacidad (texto completo, cargado de legal/). Aceptar va en el pie. -->
+        <section class="onboarding-step onboarding-step-terms" data-step="4" hidden>
+          <h2 class="onboarding-step-title" tabindex="-1" data-i18n="onboarding.terms.title">Términos y privacidad</h2>
+          <p class="onboarding-step-desc" data-i18n="onboarding.terms.desc">Lee los textos completos antes de continuar.</p>
+          <div class="onboarding-doc-tabs" role="tablist" aria-label="Documentos legales" data-i18n-aria-label="onboarding.terms.tabs">
+            <button type="button" class="onboarding-doc-tab active" role="tab" aria-selected="true" data-doc="terms" data-i18n="terms.linkTerms">Términos de uso</button>
+            <button type="button" class="onboarding-doc-tab" role="tab" aria-selected="false" data-doc="privacy" data-i18n="terms.linkPrivacy">Política de privacidad</button>
+          </div>
+          <div class="onboarding-doc" id="onboarding-doc" role="tabpanel" tabindex="0"></div>
+          <p class="onboarding-error" id="onboarding-terms-error" role="alert"></p>
+        </section>
+        </div>
+      </div>
+    </div>
+    <footer class="onboarding-footer">
+      <button type="button" class="onboarding-btn onboarding-btn-back" id="onboarding-back" data-i18n="onboarding.back">Atrás</button>
+      <div class="onboarding-dots" aria-hidden="true">
+        <span class="onboarding-dot active" data-dot="1"></span>
+        <span class="onboarding-dot" data-dot="2"></span>
+        <span class="onboarding-dot" data-dot="3"></span>
+        <span class="onboarding-dot" data-dot="4"></span>
+      </div>
+      <button type="button" class="onboarding-btn onboarding-btn-next" id="onboarding-next" data-i18n="onboarding.next">Siguiente</button>
+      <button type="button" class="onboarding-btn onboarding-btn-next onboarding-btn-accept" id="onboarding-accept" data-i18n="onboarding.terms.accept" hidden>Aceptar los Términos de Uso y la Política de Privacidad</button>
+    </footer>
+  </div>
+</div>
+
+<!-- Puerta de ajustes ilegibles: sin leer settings.json no se sabe si los Términos están aceptados, y el launcher no se usa. Lo controla onboarding.js (showSettingsGate) y el reintento cada 3 s, common.js (loadSettings). -->
+<div class="onboarding-screen" id="settings-gate" role="alertdialog" aria-modal="true" aria-labelledby="settings-gate-title" aria-describedby="settings-gate-desc" hidden>
+  <div class="onboarding-card">
+    <header class="onboarding-top">
+      <div class="onboarding-chip"><span class="local-icon setup" aria-hidden="true"></span><span>Setup Kindyr</span></div>
+      <button type="button" class="onboarding-close" data-click="closeWindow" aria-label="Cerrar ventana" data-i18n-aria-label="app.window.close"></button>
+    </header>
+    <div class="onboarding-content">
+      <div class="onboarding-body">
+        <section class="onboarding-step">
+          <h2 class="onboarding-step-title" id="settings-gate-title" data-i18n="settings.gate.title">No se pueden leer los ajustes</h2>
+          <p class="onboarding-step-desc" id="settings-gate-desc" data-i18n="settings.gate.desc">Kindyr necesita leer su configuración para saber si ya aceptaste los Términos de uso. Se reintenta solo cada pocos segundos; hasta entonces no se puede usar el launcher.</p>
+        </section>
+      </div>
+    </div>
+    <footer class="onboarding-footer">
+      <button type="button" class="onboarding-btn onboarding-btn-back" data-click="closeWindow" data-i18n="terms.exit">Salir</button>
+      <button type="button" class="onboarding-btn onboarding-btn-next" id="settings-gate-retry" data-i18n="settings.gate.retry">Reintentar ahora</button>
+    </footer>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="install-modal" data-click="closeInstallModal" data-args="[&quot;$event&quot;]">
+  <div class="install-modal" role="dialog" aria-modal="true" aria-labelledby="install-title" data-stop>
+    <div class="modal-head install-modal-head">
+      <div class="install-project-identity">
+        <div class="install-project-icon" id="install-project-icon"><svg class="ico" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-box"/></svg></div>
+        <div>
+          <div class="install-modal-kicker" id="install-kicker"><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i> <span id="install-kicker-text">MODRINTH · INSTALADOR</span></div>
+          <div class="modal-title" id="install-title" data-i18n="install.title">Instalar contenido</div>
+          <div class="install-project-meta" id="install-project-meta">Preparando instalación</div>
+        </div>
+      </div>
+      <button type="button" class="modal-close" data-click="closeInstallModal" aria-label="Cerrar" data-i18n-aria-label="app.close">×</button>
+    </div>
+    <div class="modal-body">
+      <div id="install-standard-view">
+      <div class="flow" id="install-flow">
+        <div class="card" id="install-compat-card">
+          <div class="card-head"><h3><svg class="ico" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-cube"/></svg> Tus instancias</h3><small id="install-compat-count"></small></div>
+          <div class="card-body" id="install-compat-body">
+            <div class="compat-list" id="install-compat-list"></div>
+          </div>
+          <div class="card-body" id="install-local-replace" hidden style="display:grid;gap:12px">
+            <div style="font:800 10px/1 'JetBrains Mono',monospace;letter-spacing:0.1em;color:var(--kindyr-accent-text);text-transform:uppercase">Descarga local — elige versión y ruta</div>
+            <div>
+              <div class="section-label">Minecraft</div>
+              <input class="setting-input" id="install-game-version" placeholder="1.21.4" data-change="loadInstallVersions">
+            </div>
+            <div>
+              <div class="section-label">Loader</div>
+              <select class="discover-select" id="install-loader" data-change="loadInstallVersions">
+                <option value="any" data-i18n="install.any">Cualquiera</option>
+                <option value="minecraft">Minecraft</option>
+                <option value="fabric">Fabric</option>
+                <option value="forge">Forge</option>
+                <option value="neoforge">NeoForge</option>
+                <option value="quilt">Quilt</option>
+                <option value="paper">Paper</option>
+                <option value="spigot">Spigot</option>
+                <option value="bukkit">Bukkit</option>
+              </select>
+            </div>
+            <div id="install-localpath-wrap">
+              <div class="section-label" data-i18n="install.localPath">Ruta</div>
+              <div class="install-path-row">
+                <input class="setting-input" id="install-local-path" data-i18n-placeholder="install.localPath.placeholder" placeholder="Carpeta de descarga" style="flex:1">
+                <button type="button" class="install-browse-btn" data-click="browseInstallLocalPath"><svg class="ico" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-folder"/></svg> <span data-i18n="install.browse">Examinar…</span></button>
+              </div>
+            </div>
+            <div>
+              <div class="section-label" data-i18n="install.compatibleVersions">Versiones compatibles</div>
+              <div class="install-version-list" id="install-version-list"></div>
+            </div>
+          </div>
+        </div>
+        <div class="local-card" id="install-local-card">
+          <h4><svg class="ico" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-folder"/></svg> ¿No tienes instancia compatible?</h4>
+          <p>Descarga el archivo suelto a tu PC.</p>
+          <button type="button" id="install-local-toggle" class="btn btn-secondary" style="width:100%" data-click="toggleInstallLocalPanel"><svg class="ico" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-download"/></svg> Descargar local</button>
+        </div>
+      </div>
+      </div>
+      <div id="install-modpack-view" style="display:none">
+        <div class="install-row-full">
+          <div class="section-label" data-i18n="install.versions">Versiones</div>
+          <div class="install-version-list" id="install-modpack-version-list"></div>
+        </div>
+        <div class="install-row-full" style="margin-top:14px">
+          <div class="section-label" data-i18n="install.destination">Destino</div>
+          <div class="destination-row" id="install-modpack-destination">
+            <button type="button" class="destination-option active" data-value="instance" data-click="selectModpackDestination" data-args="[&quot;instance&quot;,&quot;$this&quot;]" data-i18n="install.destination.newInstance">Nueva instancia</button>
+            <button type="button" class="destination-option" data-value="downloads" data-click="selectModpackDestination" data-args="[&quot;downloads&quot;,&quot;$this&quot;]" data-i18n="install.destination.downloadsShort">Descargar local</button>
+          </div>
+        </div>
+        <div class="install-row-full" id="install-modpack-path-wrap" style="margin-top:14px;display:none">
+          <div class="section-label" data-i18n="install.localPath">Ruta</div>
+          <div class="install-path-row">
+            <input class="setting-input" id="install-modpack-path" data-i18n-placeholder="install.localPath.placeholder" placeholder="Carpeta de descarga" style="flex:1">
+            <button type="button" class="install-browse-btn" data-click="browseInstallModpackPath"><svg class="ico" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-folder"/></svg> <span data-i18n="install.browse">Examinar…</span></button>
+          </div>
+        </div>
+        <div class="install-row-full" style="margin-top:14px">
+          <div class="section-label">Loader</div>
+          <div class="loader-row" id="install-modpack-loaders"></div>
+        </div>
+      </div>
+      <div class="install-note" id="install-note"><svg class="ico" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-info"/></svg><span data-i18n="install.note">Elige versión, loader y destino.</span></div>
+    </div>
+    <div class="install-actions">
+      <button type="button" class="secondary-btn" data-click="closeInstallModal" data-i18n="install.cancel">Cancelar</button>
+      <button type="button" class="primary-btn" id="install-confirm" data-click="installSelectedProject" data-i18n="install.install">Instalar</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="create-instance-modal" data-click="closeCreateInstanceModal" data-args="[&quot;$event&quot;]">
+  <div class="create-modal" role="dialog" aria-modal="true" aria-labelledby="create-instance-modal-title" data-stop>
+    <div class="modal-head">
+      <div class="modal-title" id="create-instance-modal-title" data-i18n="create.title">+ Nueva instalación</div>
+      <button type="button" class="modal-close" data-click="closeCreateInstanceModal" aria-label="Cerrar" data-i18n-aria-label="app.close">×</button>
+    </div>
+    <div class="create-body">
+      <div id="create-step-choice">
+        <div class="section-label" data-i18n="create.choice.title">¿Cómo quieres empezar?</div>
+        <div class="create-choice-grid">
+          <button type="button" class="create-choice-option" data-click="selectCreateStep" data-args="[&quot;custom&quot;]">
+            <svg class="ico" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-sliders"/></svg>
+            <span><strong data-i18n="create.choice.custom">Personalizado</strong><small data-i18n="create.choice.customDesc">Elige loader y versión de Minecraft</small></span>
+          </button>
+          <button type="button" class="create-choice-option" data-click="createBrowseModpacks">
+            <svg class="ico" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-search"/></svg>
+            <span><strong data-i18n="create.choice.search">Descubrir modpacks</strong><small data-i18n="create.choice.searchDesc">Desde Modrinth, listo para instalar</small></span>
+          </button>
+        </div>
+      </div>
+      <div id="create-step-external" hidden>
+        <div id="external-launcher-view"></div>
+      </div>
+<div id="create-step-custom" class="create-form" hidden>
+        <section class="cf-group cf-identity">
+          <div class="create-icon-row">
+            <div class="create-icon-preview" id="create-icon-preview">M</div>
+            <div class="create-icon-actions">
+              <button type="button" class="secondary-btn" data-click="createUploadIcon"><svg class="ico" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-upload"/></svg> <span data-i18n="create.icon.upload">Subir</span></button>
+              <button type="button" class="secondary-btn" data-click="createRandomIcon"><svg class="ico" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-shuffle"/></svg> <span data-i18n="create.icon.random">Aleatorizar</span></button>
+              <button type="button" class="secondary-btn" data-click="createTogglePresets"><svg class="ico" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-edit"/></svg> <span data-i18n="create.icon.customize">Personalizar</span></button>
+            </div>
+          </div>
+          <div class="create-preset-grid" id="create-preset-grid" hidden></div>
+          <div class="cf-field">
+            <label class="cf-label" for="create-name" data-i18n="create.name">Nombre</label>
+            <input class="setting-input" id="create-name" maxlength="48" data-input="markCreateNameEdited" autocomplete="off">
+          </div>
+        </section>
+        <section class="cf-group" aria-labelledby="cf-loader-title">
+          <h3 class="cf-group-title" id="cf-loader-title">Mod loader</h3>
+          <div class="loader-row" id="create-loader-row"></div>
+        </section>
+        <section class="cf-group" aria-labelledby="cf-version-title">
+          <h3 class="cf-group-title" id="cf-version-title" data-i18n="create.gameVersion">Versión del juego</h3>
+          <div class="cf-field">
+            <label class="cf-label sr-only" for="create-version-search" data-i18n="create.searchVersion">Buscar versión...</label>
+            <input class="setting-input" id="create-version-search" placeholder="Buscar versión..." data-i18n-placeholder="create.searchVersion" data-input="filterCreateVersionOptions" autocomplete="off">
+          </div>
+          <label class="cf-toggle" for="create-snapshots">
+            <input type="checkbox" class="kindyr-toggle" id="create-snapshots" data-change="loadCreateVersions">
+            <span class="cf-toggle-text" data-i18n="create.snapshots">Mostrar snapshots · versiones de prueba</span>
+          </label>
+          <div class="cf-field">
+            <label class="cf-label sr-only" for="create-version-select" data-i18n="create.gameVersion">Versión del juego</label>
+            <select class="setting-input" id="create-version-select" data-change="selectCreateVersion" data-args="[&quot;$value&quot;]"></select>
+          </div>
+        </section>
+        <section class="cf-group" id="create-loader-channel-wrap" aria-labelledby="cf-channel-title" hidden>
+          <h3 class="cf-group-title" id="cf-channel-title" data-i18n="create.loaderVersion">Versión del loader</h3>
+          <div class="loader-row" id="create-channel-row"></div>
+          <input class="setting-input" id="create-other-loader" placeholder="0.16.9" data-i18n-placeholder="create.otherPlaceholder" hidden>
+        </section>
+        <label class="cf-toggle" id="create-base-deps-wrap" for="create-base-deps" hidden>
+          <input type="checkbox" class="kindyr-toggle" id="create-base-deps" checked>
+          <span class="cf-toggle-text">Fabric API</span>
+        </label>
+        <div class="install-note" id="create-instance-note" data-i18n="create.note">Elige loader y versión.</div>
+      </div>
+    </div>
+    <div class="create-footer">
+      <button type="button" class="secondary-btn" id="create-back-btn" hidden data-click="selectCreateStep" data-args="[&quot;choice&quot;]" data-i18n="create.back">Volver</button>
+      <button type="button" class="secondary-btn" id="create-cancel-btn" data-click="closeCreateInstanceModal" data-i18n="install.cancel">Cancelar</button>
+      <button type="button" class="primary-btn" id="create-instance-confirm" hidden data-click="createSelectedInstance" data-i18n="create.create">Crear instalación</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="import-modpack-modal" data-click="closeImportModpackMenu" data-args="[&quot;$event&quot;]">
+  <div class="create-modal" role="dialog" aria-modal="true" aria-labelledby="import-modpack-modal-title" data-stop>
+    <div class="modal-head">
+      <div class="modal-title" id="import-modpack-modal-title" data-i18n="instances.import">Importar modpack</div>
+      <button type="button" class="modal-close" data-click="closeImportModpackMenu" aria-label="Cerrar" data-i18n-aria-label="app.close">×</button>
+    </div>
+    <div class="create-body">
+      <div class="create-choice-grid">
+        <button type="button" class="create-choice-option" data-click="createImportMrpack">
+          <svg class="ico" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-upload"/></svg>
+          <span><strong data-i18n="instances.uploadFile">Subir archivo</strong><small data-i18n="create.choice.importFileDesc">Ya tienes el archivo descargado</small></span>
+        </button>
+        <button type="button" class="create-choice-option" data-click="openExternalFromImportMenu">
+          <svg class="ico" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-import"/></svg>
+          <span><strong data-i18n="create.choice.importExternal">Importar desde otro launcher</strong><small data-i18n="create.choice.importExternalDesc">Prism, CurseForge, Modrinth, SKLauncher u oficial</small></span>
+        </button>
+      </div>
+    </div>
+    <div class="create-footer">
+      <button type="button" class="secondary-btn" data-click="closeImportModpackMenu" data-i18n="install.cancel">Cancelar</button>
+    </div>
+  </div>
+</div>
+
+<div id="prepare-toast-stack" style="position:fixed; top:16px; right:16px; z-index:9999; display:flex; flex-direction:column; gap:10px; pointer-events:none;"></div>
+
+<div class="modal-backdrop" id="instance-settings-modal" data-click="closeInstanceSettings" data-args="[&quot;$event&quot;]">
+  <div class="create-modal instance-settings-modal" role="dialog" aria-modal="true" aria-labelledby="instance-settings-title" data-stop>
+    <div class="modal-head">
+      <div class="instance-settings-head" id="instance-settings-head"></div>
+      <button type="button" class="modal-close" data-click="closeInstanceSettings" aria-label="Cerrar" data-i18n-aria-label="app.close">×</button>
+    </div>
+    <div class="instance-settings-body">
+      <nav class="settings-nav" id="instance-settings-nav">
+        <button type="button" class="settings-nav-btn active" data-istab="general" data-click="switchInstanceSettingsTab" data-args="[&quot;general&quot;]"><svg class="ico" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-info"/></svg> <span data-i18n="instance.settings.tab.general">General</span></button>
+        <button type="button" class="settings-nav-btn" data-istab="installation" data-click="switchInstanceSettingsTab" data-args="[&quot;installation&quot;]"><svg class="ico" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-wrench"/></svg> <span data-i18n="instance.settings.tab.installation">Instalación</span></button>
+        <button type="button" class="settings-nav-btn" data-istab="java" data-click="switchInstanceSettingsTab" data-args="[&quot;java&quot;]"><i class="fa-solid fa-coffee"></i> <span data-i18n="instance.settings.tab.java">Java</span></button>
+      </nav>
+      <div class="settings-panel instance-settings-panel">
+        <section data-ispanel="general">
+          <div class="settings-group">
+            <div class="settings-group-title" data-i18n="instance.settings.icon">Ícono</div>
+            <div class="create-icon-row">
+              <div class="create-icon-preview" id="isettings-icon-preview">M</div>
+              <div class="create-icon-actions">
+                <button type="button" class="secondary-btn" data-click="isettingsUploadIcon"><svg class="ico" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-upload"/></svg> <span data-i18n="create.icon.upload">Subir</span></button>
+                <button type="button" class="secondary-btn" data-click="isettingsRandomIcon"><svg class="ico" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-shuffle"/></svg> <span data-i18n="create.icon.random">Aleatorizar</span></button>
+                <button type="button" class="secondary-btn" data-click="isettingsTogglePresets"><svg class="ico" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-edit"/></svg> <span data-i18n="create.icon.customize">Personalizar</span></button>
+              </div>
+            </div>
+            <div class="create-preset-grid" id="isettings-preset-grid" hidden></div>
+          </div>
+          <div class="settings-group">
+            <div class="settings-group-title" data-i18n="create.name">Nombre</div>
+            <input class="setting-input" id="isettings-name" maxlength="48" data-change="isettingsRename">
+          </div>
+          <div class="settings-group">
+            <div class="settings-group-title" data-i18n="instance.settings.duplicate">Duplicar instancia</div>
+            <div class="settings-group-desc" data-i18n="instance.settings.duplicateDesc">Crea una copia con sus mods, configs y mundos.</div>
+            <div class="settings-actions"><button type="button" class="secondary-btn" id="isettings-duplicate-btn" data-click="isettingsDuplicate"><svg class="ico" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-copy"/></svg> <span data-i18n="instance.settings.duplicateBtn">Duplicar</span></button></div>
+            <div class="install-note" id="isettings-duplicate-note" hidden></div>
+          </div>
+          <div class="settings-group">
+            <div class="settings-group-title" data-i18n="instance.settings.updateChannel">Canal de updates</div>
+            <div class="loader-row" id="isettings-update-channel-row"></div>
+            <div class="settings-group-desc" id="isettings-channel-desc"></div>
+          </div>
+          <div class="settings-group settings-danger-group">
+            <div class="settings-group-title" data-i18n="instance.settings.delete">Eliminar instancia</div>
+            <div class="settings-group-desc" data-i18n="instance.settings.deleteDesc">Borra la instancia con sus mundos, configs y contenido. No se puede deshacer.</div>
+            <input class="setting-input" id="isettings-delete-confirm" data-i18n-placeholder="instance.settings.deletePlaceholder" placeholder="Escribe el nombre de la instancia" data-input="isettingsDeleteCheck">
+            <div class="settings-actions"><button type="button" class="secondary-btn danger-btn" id="isettings-delete-btn" data-click="isettingsDelete" disabled><svg class="ico" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-trash"/></svg> <span data-i18n="instance.settings.deleteBtn">Eliminar</span></button></div>
+          </div>
+          <div class="install-note" id="isettings-general-note" hidden></div>
+        </section>
+        <section data-ispanel="installation" hidden>
+          <div class="settings-group">
+            <div class="settings-group-title" data-i18n="instance.settings.current">Instalación actual</div>
+            <div class="content-table" id="isettings-current-table"></div>
+          </div>
+          <div class="settings-group">
+            <div class="settings-group-title" data-i18n="instance.settings.changeVersion">Cambiar versión</div>
+            <div class="settings-group-desc" data-i18n="instance.settings.changeVersionDesc">Se reinstala el perfil al jugar. Tus mundos y configs se conservan.</div>
+            <div class="section-label" data-i18n="create.gameVersion">Versión del juego</div>
+            <select class="setting-input" id="isettings-mc-select" style="margin-bottom:8px" data-change="isettingsSelectMcVersion" data-args="[&quot;$value&quot;]"></select>
+            <div class="section-label">Mod loader</div>
+            <div class="loader-row" id="isettings-loader-row" style="margin-bottom:8px"></div>
+            <div id="isettings-loader-channel-wrap" hidden>
+              <div class="section-label" data-i18n="create.loaderVersion">Versión del loader</div>
+              <div class="loader-row" id="isettings-loader-channel-row"></div>
+              <input class="setting-input" id="isettings-other-loader" style="margin-top:8px" placeholder="0.16.9" hidden>
+            </div>
+            <div class="settings-actions" style="margin-top:10px"><button type="button" class="primary-btn" id="isettings-apply-version-btn" data-click="isettingsApplyVersion"><svg class="ico" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-refresh"/></svg> <span data-i18n="instance.settings.applyVersion">Aplicar y reinstalar</span></button></div>
+          </div>
+          <div class="settings-group" id="isettings-modpack-group" hidden>
+            <div class="settings-group-title" data-i18n="instance.settings.modpack">Modpack vinculado</div>
+            <div class="content-table" id="isettings-modpack-table"></div>
+            <div class="settings-actions">
+              <button type="button" class="secondary-btn" data-click="isettingsUnlinkModpack"><svg class="ico" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-link-off"/></svg> <span data-i18n="instance.settings.unlinkModpack">Desvincular</span></button>
+            </div>
+          </div>
+          <div class="settings-group">
+            <div class="settings-group-title" data-i18n="instance.settings.repair">Reparar instalación</div>
+            <div class="settings-group-desc" data-i18n="instance.settings.repairDesc">Borra el perfil generado y lo vuelve a instalar. Tus mundos y configs se conservan.</div>
+            <div class="settings-actions"><button type="button" class="secondary-btn" id="isettings-repair-btn" data-click="isettingsRepair"><svg class="ico" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-wrench"/></svg> <span data-i18n="instance.settings.repairBtn">Reparar</span></button></div>
+          </div>
+          <div class="install-note" id="isettings-install-note" hidden></div>
+        </section>
+        <section data-ispanel="java" hidden>
+          <div class="settings-group">
+            <div class="settings-group-title" data-i18n="instance.settings.memory">Memoria (RAM)</div>
+            <div class="settings-group-desc" data-i18n="instance.settings.memoryDesc">Vacío = usar la global de Ajustes.</div>
+            <div class="ram-row">
+              <label><span data-i18n="create.ramMin">Mínima (MB)</span><input class="setting-input" id="isettings-ram-min" inputmode="numeric" placeholder="2048"></label>
+              <label><span data-i18n="create.ramMax">Máxima (MB)</span><input class="setting-input" id="isettings-ram-max" inputmode="numeric" placeholder="4096"></label>
+            </div>
+          </div>
+          <div class="settings-group">
+            <div class="settings-group-title" data-i18n="instance.settings.javaHome">Java de esta instancia</div>
+            <div class="settings-group-desc" data-i18n="instance.settings.javaHomeDesc">Vacío = automático según la versión.</div>
+            <div class="java-path-row">
+              <input class="setting-input" id="isettings-java-home" readonly placeholder="Automático" data-i18n-placeholder="settings.java.auto">
+              <button type="button" class="secondary-btn" data-click="isettingsBrowseJava"><svg class="ico" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-folder"/></svg></button>
+              <button type="button" class="secondary-btn" data-click="isettingsClearJava"><svg class="ico" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-trash"/></svg></button>
+            </div>
+          </div>
+          <div class="settings-group">
+            <div class="settings-group-title" data-i18n="instance.settings.jvmArgs">Argumentos JVM extra</div>
+            <div class="settings-group-desc" data-i18n="instance.settings.jvmArgsDesc">Vacío = usar los globales. Separados por espacio.</div>
+            <input class="setting-input" id="isettings-jvm-args" placeholder="-XX:+UseG1GC">
+          </div>
+          <div class="settings-actions"><button type="button" class="primary-btn" data-click="isettingsSaveJava"><svg class="ico" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-check"/></svg> <span data-i18n="instance.settings.saveJava">Guardar Java</span></button></div>
+          <div class="install-note" id="isettings-java-note" hidden></div>
+        </section>
+      </div>
+    </div>
+  </div>
+</div>
+
+<main class="main">
+  <div class="content">
+    <div class="view active" id="home-view"></div>
+    <div class="view" id="instances-view"></div>
+    <div class="view" id="discover-view"></div>
+    <div class="view" id="skins-view"></div>
+    <div class="view" id="settings-view"></div>
+    <div class="view" id="instance-detail-view"></div>
+  </div>
+
+  <div class="bottombar" id="bottombar" data-state="ready">
+    <span class="status-dot" aria-hidden="true"></span>
+    <span class="status-text" id="status" data-i18n="app.ready" role="status" aria-live="polite">Listo para jugar</span>
+    <div class="status-progress" hidden aria-hidden="true"><span></span></div>
+    <span class="log-text" id="log"></span>
+  </div>
+</main>
+
+<script src="adapter/base.js"></script>
+<script src="adapter/accounts.js"></script>
+<script src="adapter/content.js"></script>
+<script src="adapter/instances.js"></script>
+<script src="adapter/external.js"></script>
+<script src="adapter/updater.js"></script>
+<script src="adapter/discord.js"></script>
+<script src="adapter/zz-fallbacks.js"></script>
+<script src="ui-actions.js"></script>
+<script src="html-sanitizer.js"></script>
+<script src="common.js"></script>
+<script src="onboarding.js"></script>
+<script src="navigation.js"></script>
+<script src="accounts.js"></script>
+<script src="instances.js"></script>
+<script src="modrinth.js"></script>
+<script src="curseforge.js"></script>
+<script src="launcher.js"></script>
+<script src="app-init.js"></script>
+<script src="ui-design.js"></script>
+
+</body>
+</html>

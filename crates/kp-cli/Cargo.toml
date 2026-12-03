@@ -1,0 +1,15 @@
+[package]
+name = "kp-cli"
+edition.workspace = true
+license.workspace = true
+version.workspace = true
+
+[[bin]]
+name = "kindyr-proto"
+path = "src/main.rs"
+
+[dependencies]
+kp-types = { path = "../kp-types" }
+kp-core = { path = "../kp-core" }
+tokio = { version = "1.54.1", features = ["macros", "rt-multi-thread", "signal"] }
+serde_json = "1.0.154"

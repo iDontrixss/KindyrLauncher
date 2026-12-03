@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-k-versions-list"
+description = "Enables the k_versions_list command without any pre-configured scope."
+commands.allow = ["k_versions_list"]
+
+[[permission]]
+identifier = "deny-k-versions-list"
+description = "Denies the k_versions_list command without any pre-configured scope."
+commands.deny = ["k_versions_list"]

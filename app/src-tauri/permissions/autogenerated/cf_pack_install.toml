@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-cf-pack-install"
+description = "Enables the cf_pack_install command without any pre-configured scope."
+commands.allow = ["cf_pack_install"]
+
+[[permission]]
+identifier = "deny-cf-pack-install"
+description = "Denies the cf_pack_install command without any pre-configured scope."
+commands.deny = ["cf_pack_install"]

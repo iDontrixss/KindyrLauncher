@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-k-settings-save"
+description = "Enables the k_settings_save command without any pre-configured scope."
+commands.allow = ["k_settings_save"]
+
+[[permission]]
+identifier = "deny-k-settings-save"
+description = "Denies the k_settings_save command without any pre-configured scope."
+commands.deny = ["k_settings_save"]

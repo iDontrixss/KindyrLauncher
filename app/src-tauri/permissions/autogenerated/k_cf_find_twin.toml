@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-k-cf-find-twin"
+description = "Enables the k_cf_find_twin command without any pre-configured scope."
+commands.allow = ["k_cf_find_twin"]
+
+[[permission]]
+identifier = "deny-k-cf-find-twin"
+description = "Denies the k_cf_find_twin command without any pre-configured scope."
+commands.deny = ["k_cf_find_twin"]

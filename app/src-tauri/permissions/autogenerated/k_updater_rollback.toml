@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-k-updater-rollback"
+description = "Enables the k_updater_rollback command without any pre-configured scope."
+commands.allow = ["k_updater_rollback"]
+
+[[permission]]
+identifier = "deny-k-updater-rollback"
+description = "Denies the k_updater_rollback command without any pre-configured scope."
+commands.deny = ["k_updater_rollback"]

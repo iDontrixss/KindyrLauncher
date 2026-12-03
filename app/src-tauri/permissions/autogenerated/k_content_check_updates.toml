@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-k-content-check-updates"
+description = "Enables the k_content_check_updates command without any pre-configured scope."
+commands.allow = ["k_content_check_updates"]
+
+[[permission]]
+identifier = "deny-k-content-check-updates"
+description = "Denies the k_content_check_updates command without any pre-configured scope."
+commands.deny = ["k_content_check_updates"]

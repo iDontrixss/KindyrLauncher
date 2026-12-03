@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-k-discord-set-activity"
+description = "Enables the k_discord_set_activity command without any pre-configured scope."
+commands.allow = ["k_discord_set_activity"]
+
+[[permission]]
+identifier = "deny-k-discord-set-activity"
+description = "Denies the k_discord_set_activity command without any pre-configured scope."
+commands.deny = ["k_discord_set_activity"]

@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-k-instances-list"
+description = "Enables the k_instances_list command without any pre-configured scope."
+commands.allow = ["k_instances_list"]
+
+[[permission]]
+identifier = "deny-k-instances-list"
+description = "Denies the k_instances_list command without any pre-configured scope."
+commands.deny = ["k_instances_list"]

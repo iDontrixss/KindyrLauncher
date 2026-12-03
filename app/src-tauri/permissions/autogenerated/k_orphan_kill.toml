@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-k-orphan-kill"
+description = "Enables the k_orphan_kill command without any pre-configured scope."
+commands.allow = ["k_orphan_kill"]
+
+[[permission]]
+identifier = "deny-k-orphan-kill"
+description = "Denies the k_orphan_kill command without any pre-configured scope."
+commands.deny = ["k_orphan_kill"]

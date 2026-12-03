@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-k-content-toggle"
+description = "Enables the k_content_toggle command without any pre-configured scope."
+commands.allow = ["k_content_toggle"]
+
+[[permission]]
+identifier = "deny-k-content-toggle"
+description = "Denies the k_content_toggle command without any pre-configured scope."
+commands.deny = ["k_content_toggle"]

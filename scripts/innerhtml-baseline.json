@@ -1,0 +1,14 @@
+{
+  "accounts.js": 3,
+  "common.js": 3,
+  "curseforge.js": 12,
+  "instances.js": 62,
+  "launcher.js": 3,
+  "modrinth.js": 33,
+  "navigation.js": 2,
+  "sections/ajustes.js": 4,
+  "sections/descubrir.js": 23,
+  "sections/inicio.js": 5,
+  "sections/instancias.js": 3,
+  "sections/skins.js": 12
+}

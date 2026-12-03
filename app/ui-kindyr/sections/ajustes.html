@@ -1,0 +1,260 @@
+<!--
+ Kindyr Launcher - Copyright (C) 2026 iDontrixss
+ This program is free software: you can redistribute it and/or modify
+ it under the terms of the GNU General Public License as published by
+ the Free Software Foundation, either version 3 of the License, or
+ (at your option) any later version.
+ SPDX-License-Identifier: GPL-3.0-or-later
+-->
+
+<div class="page-head settings-page-head">
+  <div>
+    <div class="page-kicker"><i class="fa-solid fa-sliders"></i> <span data-i18n="settings.kicker">CENTRO DE CONTROL</span></div>
+    <div class="page-title" data-i18n="settings.title">Ajustes</div>
+    <div class="page-subtitle" data-i18n="settings.subtitle">Personaliza el launcher y los valores predeterminados.</div>
+  </div>
+  <div class="settings-actions">
+    <button type="button" class="secondary-btn" data-click="resetSettings" data-i18n="settings.reset">Restaurar</button>
+    <button type="button" class="primary-btn" data-click="saveSettings" data-i18n="settings.save">Guardar</button>
+  </div>
+</div>
+
+<div class="settings-layout">
+  <div class="settings-nav">
+    <button type="button" class="settings-nav-btn active" data-settings-tab="general" data-click="showSettingsTab" data-args="[&quot;general&quot;,&quot;$this&quot;]"><i class="fa-solid fa-gauge-high"></i><span data-i18n="settings.tab.general">General</span></button>
+    <button type="button" class="settings-nav-btn" data-settings-tab="game" data-click="showSettingsTab" data-args="[&quot;game&quot;,&quot;$this&quot;]"><i class="fa-solid fa-gamepad"></i><span data-i18n="settings.tab.game">Juego</span></button>
+    <button type="button" class="settings-nav-btn" data-settings-tab="java" data-click="showSettingsTab" data-args="[&quot;java&quot;,&quot;$this&quot;]"><i class="fa-solid fa-microchip"></i><span data-i18n="settings.tab.java">Java y memoria</span></button>
+    <button type="button" class="settings-nav-btn" data-settings-tab="downloads" data-click="showSettingsTab" data-args="[&quot;downloads&quot;,&quot;$this&quot;]"><i class="fa-solid fa-download"></i><span data-i18n="settings.tab.downloads">Descargas</span></button>
+    <button type="button" class="settings-nav-btn" data-settings-tab="appearance" data-click="showSettingsTab" data-args="[&quot;appearance&quot;,&quot;$this&quot;]"><i class="fa-solid fa-palette"></i><span data-i18n="settings.tab.appearance">Apariencia</span></button>
+    <button type="button" class="settings-nav-btn" data-settings-tab="advanced" data-click="showSettingsTab" data-args="[&quot;advanced&quot;,&quot;$this&quot;]"><i class="fa-solid fa-wrench"></i><span data-i18n="settings.tab.advanced">Avanzado</span></button>
+  </div>
+
+  <div class="settings-panel">
+    <!-- GENERAL: idioma, Discord y qué hace el launcher al abrir el juego -->
+    <div class="settings-section active" id="settings-general">
+      <div class="settings-group">
+        <div class="settings-group-title" data-i18n="settings.language">Idioma</div>
+        <div class="lang-row">
+          <button type="button" class="lang-chip active" data-lang="es" data-click="selectLanguage" data-args="[&quot;es&quot;,&quot;$this&quot;]">Español</button>
+          <button type="button" class="lang-chip" data-lang="en" data-click="selectLanguage" data-args="[&quot;en&quot;,&quot;$this&quot;]">English</button>
+          <button type="button" class="lang-chip" data-lang="ru" data-click="selectLanguage" data-args="[&quot;ru&quot;,&quot;$this&quot;]">Русский</button>
+          <button type="button" class="lang-chip" data-lang="pt" data-click="selectLanguage" data-args="[&quot;pt&quot;,&quot;$this&quot;]">Português</button>
+        </div>
+      </div>
+      <div class="settings-group">
+        <div class="settings-group-title" data-i18n="settings.onGameLaunch.title">Al abrir el juego</div>
+        <div class="settings-group-desc" data-i18n="settings.onGameLaunch.desc">Qué hace el launcher mientras juegas.</div>
+        <div class="theme-row" id="on-game-launch-row">
+          <button type="button" class="theme-chip game-launch-chip" data-mode="keep" data-click="setOnGameLaunch" data-args="[&quot;keep&quot;]" data-i18n="settings.onGameLaunch.keep">Mantener abierto</button>
+          <button type="button" class="theme-chip game-launch-chip" data-mode="minimize" data-click="setOnGameLaunch" data-args="[&quot;minimize&quot;]" data-i18n="settings.onGameLaunch.minimize">Minimizar</button>
+          <button type="button" class="theme-chip game-launch-chip" data-mode="hide" data-click="setOnGameLaunch" data-args="[&quot;hide&quot;]" data-i18n="settings.onGameLaunch.hide">Ocultar hasta cerrar el juego</button>
+        </div>
+      </div>
+      <div class="settings-group">
+        <div class="settings-group-title"><i class="fa-brands fa-discord" aria-hidden="true"></i> <span data-i18n="settings.discord.title">Discord Rich Presence</span></div>
+        <div class="settings-group-desc" data-i18n="settings.discord.desc">Muestra en tu perfil de Discord que estás usando Kindyr Launcher y a qué estás jugando. Solo se ve mientras tengas Discord abierto.</div>
+        <div class="setting-row">
+          <button type="button" class="kindyr-switch" id="discord-rpc-switch" role="switch" aria-checked="true" data-click="toggleDiscordRPC">
+            <span class="kindyr-switch-track" aria-hidden="true"><span class="kindyr-switch-thumb"></span></span>
+            <span class="kindyr-switch-label" id="discord-rpc-label">Activado</span>
+          </button>
+          <div class="ram-hint" id="discord-rpc-status" data-i18n="settings.discord.status">Mostrando estado en Discord</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- JUEGO: resolución, pantalla completa y dependencias de Fabric/Quilt -->
+    <div class="settings-section" id="settings-game">
+      <div class="settings-group">
+        <div class="settings-group-title" data-i18n="settings.game.resolution.title">Resolución de la ventana</div>
+        <div class="settings-group-desc" data-i18n="settings.game.resolution.desc">Tamaño con el que se abre Minecraft. Automática deja que decida el juego. Si una instancia tiene su propia resolución, esa manda.</div>
+        <div class="settings-actions" style="justify-content:flex-start;padding-top:0">
+          <button type="button" class="theme-chip" data-click="setGameResolution" data-args="[0,0]" data-i18n="settings.game.resolution.auto">Automática</button>
+          <button type="button" class="theme-chip" data-click="setGameResolution" data-args="[854,480]">854 × 480</button>
+          <button type="button" class="theme-chip" data-click="setGameResolution" data-args="[1280,720]">1280 × 720</button>
+          <button type="button" class="theme-chip" data-click="setGameResolution" data-args="[1920,1080]">1920 × 1080</button>
+        </div>
+        <div class="ram-input-row">
+          <span class="ram-hint" data-i18n="settings.game.resolution.width">Ancho</span>
+          <input class="setting-input" id="setting-game-width" type="number" min="320" max="7680" step="1" inputmode="numeric" placeholder="Automática" aria-label="Ancho" style="max-width:140px">
+          <span class="ram-hint">×</span>
+          <span class="ram-hint" data-i18n="settings.game.resolution.height">Alto</span>
+          <input class="setting-input" id="setting-game-height" type="number" min="240" max="4320" step="1" inputmode="numeric" placeholder="Automática" aria-label="Alto" style="max-width:140px">
+        </div>
+        <div class="ram-hint" id="setting-game-resolution-hint" role="alert" style="display:none; color:#ff5a3c; margin-top:6px"></div>
+      </div>
+      <div class="settings-group">
+        <div class="settings-group-title" data-i18n="settings.game.fullscreen.title">Pantalla completa</div>
+        <div class="settings-group-desc" data-i18n="settings.game.fullscreen.desc">Abre Minecraft a pantalla completa en lugar de en una ventana.</div>
+        <div class="setting-row">
+          <button type="button" class="kindyr-switch" id="game-fullscreen-switch" role="switch" aria-checked="false" data-click="toggleGameFullscreen">
+            <span class="kindyr-switch-track" aria-hidden="true"><span class="kindyr-switch-thumb"></span></span>
+            <span class="kindyr-switch-label" id="game-fullscreen-label">Desactivado</span>
+          </button>
+        </div>
+      </div>
+      <div class="settings-group">
+        <div class="settings-group-title" data-i18n="settings.multiGame.title">Permitir varias partidas a la vez</div>
+        <div class="settings-group-desc" data-i18n="settings.multiGame.desc">Abre más de un Minecraft al mismo tiempo. Con la misma cuenta no puedes entrar dos veces al mismo servidor.</div>
+        <div class="setting-row">
+          <button type="button" class="kindyr-switch" id="multi-game-switch" role="switch" aria-checked="true" data-click="toggleMultiGame">
+            <span class="kindyr-switch-track" aria-hidden="true"><span class="kindyr-switch-thumb"></span></span>
+            <span class="kindyr-switch-label" id="multi-game-label">Activado</span>
+          </button>
+        </div>
+      </div>
+      <div class="settings-group">
+        <div class="settings-group-title" data-i18n="settings.baseDeps.title">Fabric API y QSL automáticos</div>
+        <div class="settings-group-desc" data-i18n="settings.baseDeps.desc">Al crear una instancia de Fabric o Quilt, instala Fabric API (o QSL en Quilt). Así funcionan la mayoría de mods sin buscarlos a mano.</div>
+        <div class="setting-row">
+          <button type="button" class="kindyr-switch" id="base-deps-switch" role="switch" aria-checked="true" data-click="toggleBaseDeps">
+            <span class="kindyr-switch-track" aria-hidden="true"><span class="kindyr-switch-thumb"></span></span>
+            <span class="kindyr-switch-label" id="base-deps-label">Activado</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- JAVA Y MEMORIA: RAM, argumentos JVM y rutas de Java por versión -->
+    <div class="settings-section" id="settings-java">
+      <div class="settings-group">
+        <div class="settings-group-title" data-i18n="settings.defaults.ram">RAM predeterminada</div>
+        <div class="settings-group-desc" data-i18n="settings.defaults.ram.desc">Se usa al iniciar Minecraft si no cambias la memoria manualmente.</div>
+        <div class="ram-control">
+          <div class="ram-head">
+            <label class="setting-label" for="setting-min-ram-mb"><strong data-i18n="settings.ram.min">Mínima</strong></label>
+            <span class="ram-hint" id="setting-min-ram-hint">2048 MB</span>
+          </div>
+            <input class="ram-slider" type="range" id="setting-min-ram-slider" min="512" max="32768" step="256" value="2048" data-input="syncRamFromSlider" data-args="[&quot;min&quot;]">
+          <div class="ram-input-row">
+            <input class="setting-input" id="setting-min-ram-mb" value="2048" data-input="syncRamFromInput" data-args="[&quot;min&quot;]">
+            <span class="ram-hint">MB / G</span>
+          </div>
+        </div>
+        <div class="ram-control">
+          <div class="ram-head">
+            <label class="setting-label" for="setting-max-ram-mb"><strong data-i18n="settings.ram.max">Máxima</strong></label>
+            <span class="ram-hint" id="setting-max-ram-hint">4096 MB</span>
+          </div>
+          <input class="ram-slider" type="range" id="setting-max-ram-slider" min="512" max="32768" step="256" value="4096" data-input="syncRamFromSlider" data-args="[&quot;max&quot;]">
+          <div class="ram-input-row">
+            <input class="setting-input" id="setting-max-ram-mb" value="4096" data-input="syncRamFromInput" data-args="[&quot;max&quot;]">
+            <span class="ram-hint">MB / G</span>
+          </div>
+        </div>
+      </div>
+      <div class="settings-group">
+        <div class="settings-group-title" data-i18n="settings.javaArgs">Argumentos JVM</div>
+        <div class="settings-group-desc" data-i18n="settings.javaArgs.desc">Argumentos extra para Java al iniciar Minecraft. Separados por espacio.</div>
+        <textarea class="setting-input setting-textarea" id="setting-java-args" placeholder="-XX:+UseG1GC"></textarea>
+      </div>
+      <div class="settings-group">
+        <div class="settings-group-title" data-i18n="settings.java.title">Instalaciones de Java</div>
+        <div class="settings-group-desc" data-i18n="settings.java.desc">Rutas por versión. Vacío = descarga automática de Temurin al jugar.</div>
+        <div id="java-installs-list"></div>
+      </div>
+    </div>
+
+    <!-- DESCARGAS: concurrencia y preparación de instancias -->
+    <div class="settings-section" id="settings-downloads">
+      <div class="settings-group">
+        <div class="settings-group-title" data-i18n="settings.downloads">Descargas</div>
+        <div class="setting-row">
+          <label class="setting-label" for="setting-max-downloads">
+            <strong data-i18n="settings.downloads.max">Descargas simultáneas</strong>
+            <span data-i18n="settings.downloads.max.desc">Cuántos archivos puede descargar el launcher a la vez.</span>
+            <span class="ram-hint" data-i18n="settings.downloads.restart">Se aplica al reiniciar el launcher.</span>
+          </label>
+          <div class="ram-control">
+            <input class="ram-slider" type="range" id="setting-max-downloads" min="1" max="20" step="1" value="6" data-input="updateDownloadsLabel">
+            <div class="ram-input-row">
+              <input class="setting-input" id="setting-max-downloads-value" value="6" readonly style="max-width:80px">
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="settings-group">
+        <div class="settings-group-title" data-i18n="settings.prepare.title">Preparar instancias</div>
+        <div class="settings-group-desc" data-i18n="settings.prepare.desc">Descarga Java y Minecraft al crear o instalar. El primer inicio será instantáneo. Usa más espacio y red.</div>
+        <div class="setting-row">
+          <label class="setting-label" for="prepare-row">
+            <strong data-i18n="settings.prepare.title">Preparar instancias</strong>
+          </label>
+          <div class="prepare-toggle-row" id="prepare-row" style="display:flex; gap:8px; margin-top:4px;">
+            <button type="button" class="theme-chip" id="prepare-off" data-click="setEagerPrepare" data-args="[false]" data-i18n="settings.prepare.off">Desactivado</button>
+            <button type="button" class="theme-chip" id="prepare-on" data-click="setEagerPrepare" data-args="[true]" data-i18n="settings.prepare.on">Activado</button>
+          </div>
+          <div id="prepare-status" class="ram-hint" style="margin-top:6px; display:none;"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- APARIENCIA: tema y fondo -->
+    <div class="settings-section" id="settings-appearance">
+      <div class="settings-group">
+        <div class="settings-group-title" data-i18n="settings.theme">Tema</div>
+        <div class="theme-row">
+          <button type="button" class="theme-chip" data-theme="midnight" data-click="selectTheme" data-args="[&quot;midnight&quot;,&quot;$this&quot;]" data-i18n="settings.theme.midnight">Midnight</button>
+          <button type="button" class="theme-chip" data-theme="navy" data-click="selectTheme" data-args="[&quot;navy&quot;,&quot;$this&quot;]" data-i18n="settings.theme.navy">Navy</button>
+          <button type="button" class="theme-chip" data-theme="azure" data-click="selectTheme" data-args="[&quot;azure&quot;,&quot;$this&quot;]" data-i18n="settings.theme.azure">Azure</button>
+          <button type="button" class="theme-chip" data-theme="forest" data-click="selectTheme" data-args="[&quot;forest&quot;,&quot;$this&quot;]" data-i18n="settings.theme.forest">Forest</button>
+          <button type="button" class="theme-chip" data-theme="crimson" data-click="selectTheme" data-args="[&quot;crimson&quot;,&quot;$this&quot;]" data-i18n="settings.theme.crimson">Crimson</button>
+          <button type="button" class="theme-chip" data-theme="ember" data-click="selectTheme" data-args="[&quot;ember&quot;,&quot;$this&quot;]" data-i18n="settings.theme.ember">Ember</button>
+          <button type="button" class="theme-chip" data-theme="grape" data-click="selectTheme" data-args="[&quot;grape&quot;,&quot;$this&quot;]" data-i18n="settings.theme.grape">Grape</button>
+          <button type="button" class="theme-chip" data-theme="steel" data-click="selectTheme" data-args="[&quot;steel&quot;,&quot;$this&quot;]" data-i18n="settings.theme.steel">Steel</button>
+          <button type="button" class="theme-chip" data-theme="oscuro" data-click="selectTheme" data-args="[&quot;oscuro&quot;,&quot;$this&quot;]" data-i18n="settings.theme.dark">Oscuro</button>
+        </div>
+      </div>
+      <div class="settings-group">
+        <div class="settings-group-title" data-i18n="settings.background">Fondo personalizado</div>
+        <div class="settings-group-desc" data-i18n="settings.background.desc">Imagen de fondo del área principal del launcher.</div>
+        <div class="bg-preview" id="settings-bg-preview"></div>
+        <div class="settings-actions" style="justify-content:flex-start;padding-top:0">
+          <button type="button" class="secondary-btn" data-click="pickBackgroundImage"><i class="fa-regular fa-image"></i> <span data-i18n="settings.background.pick">Elegir imagen/Video</span></button>
+          <button type="button" class="secondary-btn" data-click="clearBackgroundImage"><i class="fa-regular fa-trash-can"></i> <span data-i18n="settings.background.clear">Quitar fondo</span></button>
+        </div>
+      </div>
+    </div>
+
+    <!-- AVANZADO: carpetas, almacenamiento, caché, actualizaciones -->
+    <div class="settings-section" id="settings-advanced">
+      <div class="settings-group">
+        <div class="settings-group-title" data-i18n="settings.dataRoot">Carpeta de datos</div>
+        <div class="settings-group-desc" data-i18n="settings.dataRoot.desc">Instancias, Java descargado y archivos del launcher.</div>
+        <div class="path-row">
+          <input class="setting-input" id="settings-data-root" readonly>
+          <button type="button" class="secondary-btn" data-click="openDataRoot" aria-label="Abrir carpeta"><i class="fa-regular fa-folder-open"></i></button>
+        </div>
+      </div>
+      <div class="settings-group">
+        <div class="settings-group-title" data-i18n="settings.storage">Uso de almacenamiento</div>
+        <div class="storage-grid" id="settings-storage-grid">
+          <div class="storage-card"><span data-i18n="settings.storage.total">Total</span><strong id="storage-total">—</strong></div>
+          <div class="storage-card"><span data-i18n="settings.storage.instances">Instancias</span><strong id="storage-instances">—</strong></div>
+          <div class="storage-card"><span data-i18n="settings.storage.runtime">Java (runtime)</span><strong id="storage-runtime">—</strong></div>
+          <div class="storage-card"><span data-i18n="settings.storage.cache">Caché</span><strong id="storage-cache">—</strong></div>
+        </div>
+        <button type="button" class="secondary-btn" data-click="refreshStorageInfo" data-args="[true]"><i class="fa-solid fa-rotate"></i> <span data-i18n="settings.storage.refresh">Actualizar</span></button>
+      </div>
+      <div class="settings-group">
+        <div class="settings-group-title" data-i18n="settings.cache.title">Caché del launcher</div>
+        <div class="settings-group-desc" data-i18n="settings.cache.desc">Borra metadatos en caché y archivos temporales de descarga de Java.</div>
+        <button type="button" class="secondary-btn" data-click="purgeLauncherCache"><i class="fa-solid fa-trash-can"></i> <span data-i18n="settings.cache.purge">Vaciar caché</span></button>
+      </div>
+
+      <div class="settings-group" style="border:3px solid var(--kindyr-ink); background:var(--kindyr-surface); box-shadow:4px 4px 0 var(--kindyr-ink);">
+        <div class="settings-group-title" style="display:flex; align-items:center; gap:8px;">
+          <i class="fa-solid fa-rotate" style="color:var(--kindyr-blue)"></i> Actualizaciones
+          <span id="settings-version-badge" style="margin-left:auto; background:var(--kindyr-accent); color:var(--kindyr-ink); border:2px solid var(--kindyr-ink); font-family:'JetBrains Mono',monospace; font-size:10px; font-weight:800; padding:3px 8px; box-shadow:2px 2px 0 var(--kindyr-ink);">v0.2.0</span>
+        </div>
+        <div class="settings-group-desc" data-i18n="settings.beta.desc">Canal beta con auto-update. Si una versión falla, vuelve a la anterior sin perder datos.</div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:8px">
+          <button type="button" class="secondary-btn" data-click="checkForUpdatesManual"><i class="fa-solid fa-arrows-rotate"></i> Buscar actualizaciones</button>
+        </div>
+        <div id="update-status" class="ram-hint" style="margin-top:8px; display:none"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="sections/ajustes.js"></script>

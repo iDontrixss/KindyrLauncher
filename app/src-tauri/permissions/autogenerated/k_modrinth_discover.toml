@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-k-modrinth-discover"
+description = "Enables the k_modrinth_discover command without any pre-configured scope."
+commands.allow = ["k_modrinth_discover"]
+
+[[permission]]
+identifier = "deny-k-modrinth-discover"
+description = "Denies the k_modrinth_discover command without any pre-configured scope."
+commands.deny = ["k_modrinth_discover"]

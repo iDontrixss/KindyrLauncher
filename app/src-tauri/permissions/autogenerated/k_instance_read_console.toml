@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-k-instance-read-console"
+description = "Enables the k_instance_read_console command without any pre-configured scope."
+commands.allow = ["k_instance_read_console"]
+
+[[permission]]
+identifier = "deny-k-instance-read-console"
+description = "Denies the k_instance_read_console command without any pre-configured scope."
+commands.deny = ["k_instance_read_console"]

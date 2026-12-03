@@ -1,74 +1,38 @@
-# Electron specific
-dist/
-dist-check/
-electron-unit-tests/
+# Archivos locales que no son código: datos de prueba, logs, copias de seguridad, scripts sueltos y la UI antigua.
+_local/
 
-# Dependencies
+# Compilación de Rust
+target/
+target-*/
+app/src-tauri/target/
+app/src-tauri/target-*/
+
+# Dependencias de Node
 node_modules/
 .pnpm-store/
-package-lock.json
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-pnpm-debug.log*
 
-# Build output
+# Clave de CurseForge embebida: la CI la inyecta desde el secreto CURSEFORGE_EMBEDDED_JSON
+curseforge-embedded.json
+
+# Paquetes y binarios generados
 *.exe
-*.dmg
-*.png
-!website/public/og/*.png
-*.jpg
-*.gif
-*.zip
-*.tar.gz
-*.pkg
 *.msi
 *.deb
-# Excepción: los assets del repo sí se commitean (iconos, logos)
-!assets/**
+*.rpm
+*.AppImage
+*.sig
 
-# Environment variables
+# Logs y entorno
+*.log
 .env*
 !.env.example
-# CurseForge embedded key (obfuscated, contiene secret compartido)
-curseforge-embedded.json
-# Prototipos — no commitear, solo código (ver petición usuario)
-update-notice-prototype.html
-*.prototype.html
 
-# Logs
-*.log
-npm-debug.log*
-yarn-debug.log*
-
-# IDE
+# Editores y sistema
 .vscode/
 .idea/
 *.code-workspace
-
-# OS
 .DS_Store
+Thumbs.db
 
-# Backup files
-*.backup
-
-# Audit
-audit-*.txt
-
-# Coverage
-coverage/
-
-# Changelog local — no va al repo (fácil de leer, se genera en local)
-CHANGELOG.md
-
-# Loryq specific
-audit-loryq.txt
-
-# KindyrPvP mod (Forge 1.8.9) — proyecto separado, no entra en main
-kindyr-pvp-mod/
-
-# Profiling local (clinic/memlab) — fuera del repo, queda en disco
-tools/performance/
-
-# Visor de grafos local — herramienta de desarrollo, no entra en main
-docs/grafo-web/
+# Esquemas que genera Tauri al compilar
+app/src-tauri/gen/

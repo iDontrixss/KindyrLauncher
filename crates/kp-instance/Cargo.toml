@@ -1,0 +1,21 @@
+[package]
+name = "kp-instance"
+edition.workspace = true
+license.workspace = true
+version.workspace = true
+
+[dependencies]
+kp-download = { version = "0.0.1", path = "../kp-download" }
+kp-types = { path = "../kp-types" }
+# Solo para leer app.db de Modrinth App (en solo lectura). `bundled`: no depende del SQLite del sistema.
+rusqlite = { version = "0.43", features = ["bundled"] }
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.154"
+tokio = { version = "1.54.1", features = ["fs", "rt-multi-thread", "macros"] }
+
+# Espacio libre (statvfs) al importar en Unix.
+[target.'cfg(unix)'.dependencies]
+libc = "0.2.191"
+
+[dev-dependencies]
+tempfile = "3.27.0"

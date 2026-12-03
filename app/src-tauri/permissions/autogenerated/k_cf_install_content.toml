@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-k-cf-install-content"
+description = "Enables the k_cf_install_content command without any pre-configured scope."
+commands.allow = ["k_cf_install_content"]
+
+[[permission]]
+identifier = "deny-k-cf-install-content"
+description = "Denies the k_cf_install_content command without any pre-configured scope."
+commands.deny = ["k_cf_install_content"]

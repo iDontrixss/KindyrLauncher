@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-k-instance-change-version"
+description = "Enables the k_instance_change_version command without any pre-configured scope."
+commands.allow = ["k_instance_change_version"]
+
+[[permission]]
+identifier = "deny-k-instance-change-version"
+description = "Denies the k_instance_change_version command without any pre-configured scope."
+commands.deny = ["k_instance_change_version"]

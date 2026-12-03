@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-k-data-root"
+description = "Enables the k_data_root command without any pre-configured scope."
+commands.allow = ["k_data_root"]
+
+[[permission]]
+identifier = "deny-k-data-root"
+description = "Denies the k_data_root command without any pre-configured scope."
+commands.deny = ["k_data_root"]

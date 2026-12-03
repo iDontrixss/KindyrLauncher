@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-k-instance-set-launch-opts"
+description = "Enables the k_instance_set_launch_opts command without any pre-configured scope."
+commands.allow = ["k_instance_set_launch_opts"]
+
+[[permission]]
+identifier = "deny-k-instance-set-launch-opts"
+description = "Denies the k_instance_set_launch_opts command without any pre-configured scope."
+commands.deny = ["k_instance_set_launch_opts"]

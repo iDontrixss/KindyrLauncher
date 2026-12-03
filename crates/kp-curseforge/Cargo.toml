@@ -1,0 +1,16 @@
+[package]
+name = "kp-curseforge"
+edition.workspace = true
+license.workspace = true
+version.workspace = true
+
+[dependencies]
+kp-download = { path = "../kp-download" }
+kp-types = { path = "../kp-types" }
+reqwest = { version = "0.13", features = ["json", "query"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "time"] }
+
+[dev-dependencies]
+tokio = { version = "1", features = ["net", "macros", "rt-multi-thread", "io-util"] }

@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-k-content-delete"
+description = "Enables the k_content_delete command without any pre-configured scope."
+commands.allow = ["k_content_delete"]
+
+[[permission]]
+identifier = "deny-k-content-delete"
+description = "Denies the k_content_delete command without any pre-configured scope."
+commands.deny = ["k_content_delete"]
