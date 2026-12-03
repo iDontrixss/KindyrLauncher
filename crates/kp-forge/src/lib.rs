@@ -593,15 +593,15 @@ async fn kill_tree(child: &mut tokio::process::Child) {
                 .creation_flags(0x0800_0000);
             let _ = c.status().await;
         }
+        // El hijo es líder de su propio grupo (`process_group(0)` en `run_installer`): se señala el grupo
+        // con la llamada al sistema. No con el comando `kill`: el de procps-ng 3.3.17 (Ubuntu 22.04)
+        // interpreta mal `kill -KILL -<pgid>` y acaba señalando el grupo de quien lo llama.
         #[cfg(unix)]
-        {
-            let _ = Command::new("kill")
-                .args(["-KILL", &format!("-{pid}")])
-                .stdin(Stdio::null())
-                .stdout(Stdio::null())
-                .stderr(Stdio::null())
-                .status()
-                .await;
+        if pid > 1 && pid <= i32::MAX as u32 {
+            // SAFETY: `kill` solo recibe enteros; el pid se validó arriba y en negativo nombra un grupo.
+            unsafe {
+                libc::kill(-(pid as libc::pid_t), libc::SIGKILL);
+            }
         }
     }
     let _ = child.kill().await;

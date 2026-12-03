@@ -630,3 +630,46 @@ fn neoforge_default_is_newest_stable_not_beta() {
     let v = pick_default_version(ForgeKind::NeoForge, "1.21.1", &real, None).unwrap();
     assert!(!v.contains('-'), "{v}");
 }
+
+/// `kill_tree` mata el grupo del instalador (hijo y nietos) y nada más. Con el comando `kill` de procps-ng
+/// 3.3.17, `kill -KILL -<pgid>` señalaba el grupo de quien llamaba: mataba el proceso de tests (y en la CI,
+/// al agente del runner).
+#[cfg(unix)]
+#[tokio::test(flavor = "multi_thread")]
+async fn kill_tree_mata_el_grupo_del_hijo_y_no_el_propio() {
+    use std::os::unix::process::ExitStatusExt;
+    let tmp = tempfile::tempdir().unwrap();
+    let pid_file = tmp.path().join("nieto.pid");
+    let mut cmd = Command::new("sh");
+    cmd.arg("-c")
+        .arg(format!("sleep 30 & echo $! > '{}'; wait", pid_file.display()))
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .process_group(0);
+    let mut child = cmd.spawn().unwrap();
+    let mut nieto: Option<i32> = None;
+    for _ in 0..100 {
+        if let Some(p) = std::fs::read_to_string(&pid_file).ok().and_then(|s| s.trim().parse().ok()) {
+            nieto = Some(p);
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(20)).await;
+    }
+    let nieto = nieto.expect("el nieto no llegó a arrancar");
+
+    kill_tree(&mut child).await;
+    let st = tokio::time::timeout(Duration::from_secs(5), child.wait()).await.expect("el hijo no murió").unwrap();
+    assert_eq!(st.signal(), Some(libc::SIGKILL));
+    let mut nieto_vivo = true;
+    for _ in 0..100 {
+        // SAFETY: señal 0 solo comprueba si el pid existe.
+        if unsafe { libc::kill(nieto, 0) } != 0 {
+            nieto_vivo = false;
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(20)).await;
+    }
+    assert!(!nieto_vivo, "el nieto sigue vivo: kill_tree no señaló el grupo del hijo");
+    // Si kill_tree hubiera señalado nuestro propio grupo, este proceso ya no existiría.
+}
