@@ -521,8 +521,10 @@ fn create_links(dest: &Path, links: &[PendingLink]) -> KpResult<()> {
     Ok(())
 }
 
+/// Quita los enlaces creados, del último al primero: la ruta de uno puede pasar por otro anterior
+/// (`p/q -> ..` y luego `p/q/r/s`), y si se quita antes el anterior la ruta deja de llevar al posterior.
 fn remove_links(paths: &[PathBuf]) {
-    for p in paths {
+    for p in paths.iter().rev() {
         let _ = fs::remove_file(p);
     }
 }
