@@ -1,0 +1,82 @@
+# Paquetes Linux de prueba SIN firma del updater (AppImage, .deb y .rpm).
+# Solo corre al hacer push a ramas paquetes-*; no publica nada: los paquetes quedan como artefactos del run.
+# Para una release real usar release.yml (firma y borrador).
+name: Paquetes de prueba
+
+on:
+  push:
+    branches: ["paquetes-*"]
+
+permissions:
+  contents: read
+
+jobs:
+  linux:
+    name: Linux (AppImage, deb, rpm)
+    runs-on: ubuntu-22.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
+
+      - name: Dependencias del sistema (WebKitGTK 4.1, GTK 3, empaquetado)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential pkg-config patchelf file curl wget libfuse2 rpm \
+            libwebkit2gtk-4.1-dev libgtk-3-dev librsvg2-dev libdbus-1-dev
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+
+      - name: Caché de Cargo
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: "app/src-tauri -> target"
+
+      - name: Instalar dependencias de la app (lockfile congelado)
+        working-directory: app
+        run: pnpm install --frozen-lockfile
+
+      - name: Clave CurseForge embebida (opcional)
+        working-directory: app/src-tauri
+        env:
+          CF_EMBEDDED_JSON: ${{ secrets.CURSEFORGE_EMBEDDED_JSON }}
+        run: |
+          if [ -n "$CF_EMBEDDED_JSON" ]; then
+            printf '%s' "$CF_EMBEDDED_JSON" > curseforge-embedded.json
+          else
+            echo "CURSEFORGE_EMBEDDED_JSON no definido: build sin clave CurseForge embebida."
+          fi
+
+      - name: Build AppImage y deb (sin artefactos del updater)
+        working-directory: app
+        run: pnpm exec tauri build --bundles appimage,deb -c '{"bundle":{"createUpdaterArtifacts":false}}' -- --locked
+
+      # L-18: "0.3.0-beta.1" puede no ser una versión válida para RPM. Si falla, no tumba el resto.
+      - name: Build rpm (puede fallar por la versión)
+        id: rpm
+        continue-on-error: true
+        working-directory: app
+        run: pnpm exec tauri build --bundles rpm -c '{"bundle":{"createUpdaterArtifacts":false}}' -- --locked
+
+      - name: Juntar paquetes
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          b=app/src-tauri/target/release/bundle
+          cp $b/appimage/*.AppImage out/
+          cp $b/deb/*.deb out/
+          cp $b/rpm/*.rpm out/ 2>/dev/null || echo "sin rpm"
+          (cd out && sha256sum * > SHA256SUMS-linux.txt)
+          ls -la out
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kindyr-linux
+          path: out/*
+          if-no-files-found: error
