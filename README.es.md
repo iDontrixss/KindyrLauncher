@@ -10,7 +10,7 @@ Desde la **0.3.0-beta.1**, Kindyr funciona con **Tauri 2** y un núcleo escrito 
 
 - **Versión:** `0.3.0-beta.1` (beta).
 - **Windows:** soportado (instalador NSIS, todavía sin firma de código).
-- **Linux:** se generan AppImage, `.deb` y `.rpm`, pero **todavía no se probaron en una máquina real**. Tratarlos como experimentales (ver [Linux](#linux)).
+- **Linux:** se generan AppImage y `.deb`, pero **todavía no se probaron en una máquina real**. El `.rpm` todavía no se publica, porque RPM no acepta el guion de la versión beta. Tratarlos como experimentales (ver [Linux](#linux)).
 
 ## Qué hace
 
@@ -91,7 +91,7 @@ Secretos de `release.yml`: `TAURI_SIGNING_PRIVATE_KEY`, `TAURI_SIGNING_PRIVATE_K
 | Distribución | Formato | Notas |
 | --- | --- | --- |
 | Ubuntu 22.04 y 24.04, Debian 12, Linux Mint, Pop!_OS | `.deb` | Necesita WebKitGTK 4.1 y GTK 3. Debian 11 no sirve (solo tiene WebKitGTK 4.0). |
-| Fedora | `.rpm` o AppImage | El `.rpm` necesita `webkit2gtk4.1` y `gtk3`. |
+| Fedora | AppImage | El `.rpm` todavía no se publica. |
 | Arch, Manjaro, EndeavourOS | AppImage | |
 
 - **AppImage** necesita FUSE 2 (`libfuse2`; `libfuse2t64` en Ubuntu 24.04; `fuse-libs` en Fedora; `fuse2` en Arch), o ejecutarlo con `--appimage-extract-and-run`.

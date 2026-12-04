@@ -2,10 +2,10 @@
 #
 # Resultado: un BORRADOR de GitHub Release (no publicado) con:
 #   - el instalador NSIS (KindyrLauncher_<version>_x64-setup.exe) y su firma (.sig)
-#   - los paquetes Linux (AppImage, .deb y .rpm), con su firma (.sig) y el AppImage comprimido del updater
-#     (job build-linux)
+#   - los paquetes Linux (AppImage y .deb), con su firma (.sig) y el AppImage comprimido del updater
+#     (job build-linux). El .rpm no se publica por ahora (L-18, ver abajo).
 #   - latest.json (formato del updater de Tauri 2),
-#     con las entradas windows-x86_64, linux-x86_64-appimage, linux-x86_64, linux-x86_64-deb y linux-x86_64-rpm
+#     con las entradas windows-x86_64, linux-x86_64-appimage, linux-x86_64 y linux-x86_64-deb
 # Revisa el borrador en GitHub y publicalo a mano cuando proceda. Al publicarlo (tambien como pre-release),
 # publish-update.yml copia su latest.json al canal fijo del updater (release `updater`): sin ese paso, los
 # launchers instalados no ven la version nueva.
@@ -38,8 +38,10 @@
 # Estado de Linux (L-03, L-10, L-18): los paquetes Linux se construyen en ubuntu-22.04 y aun no se han
 # probado en una maquina Linux real (ver README, seccion Linux). L-18: la version 0.3.0-beta.1 no es una
 # version valida para RPM (el guion no esta permitido en el campo Version) y dpkg la ordena antes que
-# 0.3.0. Si el paso de rpm falla por la version, NO se cambia aqui: el esquema de version (p. ej. 0.3.0~beta.1)
-# debe decidirlo el dueño del proyecto, porque afecta a tauri.conf.json, Cargo.toml y a los tags.
+# 0.3.0. Por eso, por decision del dueño (2026-12-04), la release no construye ni publica el .rpm hasta que se
+# decida el esquema de version (p. ej. 0.3.0~beta.1), que afecta a tauri.conf.json, Cargo.toml y a los tags.
+# Para volver a publicarlo: añadir rpm a --bundles y al paquete apt, y su firma y la entrada linux-x86_64-rpm
+# al paso de artefactos. paquetes.yml sigue intentando el .rpm (sin firma y sin bloquear) en ramas paquetes-*.
 
 name: Release
 
@@ -55,7 +57,7 @@ concurrency:
 
 jobs:
   build-linux:
-    name: Build Linux firmado (AppImage, deb, rpm)
+    name: Build Linux firmado (AppImage y deb)
     # Mismas reglas que build-and-draft: solo desde main y con el entorno release (aprobacion manual).
     if: github.ref == 'refs/heads/main'
     environment: release
@@ -68,13 +70,13 @@ jobs:
     steps:
       - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
 
-      # libfuse2: linuxdeploy (que empaqueta el AppImage) es a su vez un AppImage. rpm: empaquetado .rpm.
+      # libfuse2: linuxdeploy (que empaqueta el AppImage) es a su vez un AppImage.
       # TODO: verificar en la primera ejecucion que el AppImage no necesita APPIMAGE_EXTRACT_AND_RUN.
       - name: Dependencias del sistema (WebKitGTK 4.1, GTK 3, empaquetado)
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
-            build-essential pkg-config patchelf file curl wget libfuse2 rpm \
+            build-essential pkg-config patchelf file curl wget libfuse2 \
             libwebkit2gtk-4.1-dev libgtk-3-dev librsvg2-dev libdbus-1-dev
 
       # TODO: fijar a SHA (igual que en build-and-draft).
@@ -108,13 +110,14 @@ jobs:
             echo "CURSEFORGE_EMBEDDED_JSON no definido: build sin clave CurseForge embebida."
           fi
 
-      - name: Build firmado (AppImage, deb y rpm)
+      - name: Build firmado (AppImage y deb)
         working-directory: app
         env:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         # --bundles sustituye el target "nsis" de tauri.conf.json. `--` marca el inicio de los argumentos de cargo (--locked).
-        run: pnpm exec tauri build --bundles appimage,deb,rpm -- --locked
+        # Sin rpm: RPM no acepta el guion de la version (L-18).
+        run: pnpm exec tauri build --bundles appimage,deb -- --locked
 
       - name: Localizar artefactos, comprobar firmas y generar linux-platforms.json
         id: artifacts
@@ -149,35 +152,29 @@ jobs:
             find "$dir" -maxdepth 1 -name "$pattern"
           }
 
-          # El updater firma el AppImage comprimido (.AppImage.tar.gz) y, en deb y rpm, el propio paquete.
+          # El updater firma el AppImage comprimido (.AppImage.tar.gz) y, en deb, el propio paquete.
           ai_sig=$(find_one "$bundle/appimage" '*.AppImage.tar.gz.sig')
           deb_sig=$(find_one "$bundle/deb" '*.deb.sig')
-          rpm_sig=$(find_one "$bundle/rpm" '*.rpm.sig')
-          for s in "$ai_sig" "$deb_sig" "$rpm_sig"; do check_sig "$s"; done
+          for s in "$ai_sig" "$deb_sig"; do check_sig "$s"; done
 
           ai_art=${ai_sig%.sig}
           deb_art=${deb_sig%.sig}
-          rpm_art=${rpm_sig%.sig}
           ai_plain=$(find_one "$bundle/appimage" '*.AppImage')
           deb_plain=$(find_one "$bundle/deb" '*.deb')
-          rpm_plain=$(find_one "$bundle/rpm" '*.rpm')
-          # Sin duplicados: el paquete puede ser a la vez el artefacto del updater (deb y rpm).
-          printf '%s\n' "$ai_art" "$ai_sig" "$ai_plain" "$deb_art" "$deb_sig" "$deb_plain" "$rpm_art" "$rpm_sig" "$rpm_plain" \
+          # Sin duplicados: el paquete puede ser a la vez el artefacto del updater (deb).
+          printf '%s\n' "$ai_art" "$ai_sig" "$ai_plain" "$deb_art" "$deb_sig" "$deb_plain" \
             | sort -u | while IFS= read -r f; do cp "$f" "$out/"; done
 
           url_base="https://github.com/${GITHUB_REPOSITORY}/releases/download/v${version}"
           ai_s=$(tr -d '\r\n' < "$ai_sig")
           deb_s=$(tr -d '\r\n' < "$deb_sig")
-          rpm_s=$(tr -d '\r\n' < "$rpm_sig")
           jq -n --arg v "$version" \
             --arg ais "$ai_s" --arg aiu "$url_base/$(basename "$ai_art")" \
-            --arg debs "$deb_s" --arg debu "$url_base/$(basename "$deb_art")" \
-            --arg rpms "$rpm_s" --arg rpmu "$url_base/$(basename "$rpm_art")" '
+            --arg debs "$deb_s" --arg debu "$url_base/$(basename "$deb_art")" '
             {version: $v, platforms: {
               "linux-x86_64-appimage": {signature: $ais, url: $aiu},
               "linux-x86_64": {signature: $ais, url: $aiu},
-              "linux-x86_64-deb": {signature: $debs, url: $debu},
-              "linux-x86_64-rpm": {signature: $rpms, url: $rpmu}
+              "linux-x86_64-deb": {signature: $debs, url: $debu}
             }}' > "$out/linux-platforms.json"
           ls -la "$out"
 
