@@ -1952,10 +1952,25 @@ async function uploadDroppedFiles(paths, instanceId, collected = {}) {
   if (targetId === selectedInstance) refreshInstancePanel()
 }
 
+// Frase sobre el loader tras actualizar mods: si subió de versión o si algún mod se quedó en una versión anterior
+// por pedir un loader más nuevo que el de la instancia. Vacía si no pasó ninguna de las dos cosas.
+function loaderUpdateNote(result) {
+  const notes = []
+  const raised = result?.loaderUpdated
+  if (raised && raised.to) {
+    const names = { fabric: 'Fabric Loader', quilt: 'Quilt Loader' }
+    notes.push(t('instance.loaderRaised', { loader: names[raised.loader] || raised.loader, from: raised.from, to: raised.to }))
+  }
+  // `heldBack`: número en "Actualizar todo", booleano en un mod suelto.
+  const held = Number(result?.heldBack) || 0
+  if (held) notes.push(t('instance.heldBack', { count: held }))
+  return notes.join(' ')
+}
+
 async function updateSingleInstanceContent(item) {
   setStatus(t('instance.updating', { name: item.baseName }))
   const result = await window.kindyrAPI.instances.updateContent({ instanceId: selectedInstance, kind: item.kind, file: item.file })
-  setStatus(result.ok ? t('instance.updatedOk', { name: item.baseName }) : (result.error || t('instance.updateError')))
+  setStatus(result.ok ? [t('instance.updatedOk', { name: item.baseName }), loaderUpdateNote(result)].filter(Boolean).join(' ') : (result.error || t('instance.updateError')))
   if (result.ok) refreshInstancePanel()
 }
 
@@ -1971,9 +1986,12 @@ async function updateAllInstanceContent() {
   const failedCount = Array.isArray(result.failed) ? result.failed.length : 0
   setStatus(!result.ok
     ? result.error
-    : failedCount
-      ? t('instance.updatedAllPartial', { count: result.updated, failed: failedCount, reason: result.reasons?.find(Boolean) || '' }).trim()
-      : t('instance.updatedAll', { count: result.updated }))
+    : [
+      failedCount
+        ? t('instance.updatedAllPartial', { count: result.updated, failed: failedCount, reason: result.reasons?.find(Boolean) || '' }).trim()
+        : t('instance.updatedAll', { count: result.updated }),
+      loaderUpdateNote(result)
+    ].filter(Boolean).join(' '))
   if (result.ok) refreshInstancePanel()
 }
 

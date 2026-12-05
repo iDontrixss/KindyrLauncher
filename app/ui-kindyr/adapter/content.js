@@ -412,10 +412,12 @@
     return invoke('mods_apply_updates', { instanceId: instanceId, only: [item.projectId] }).then(function (rep) {
       if (rep.failed && rep.failed.length) throw new Error(rep.failed[0].message);
       if (!rep.updated || !rep.updated.length) throw new Error(t('msg.alreadyUpToDate'));
-      if (skipReread) return { file: item.file, version: null };
+      // Si el mod pedía un loader más nuevo: el informe dice si se subió el loader o se dejó una versión anterior.
+      var extra = { loaderUpdated: rep.loaderUpdated || null, heldBack: !!(rep.heldBack && rep.heldBack.length) };
+      if (skipReread) return Object.assign({ file: item.file, version: null }, extra);
       return invoke('k_content_list', { instanceId: instanceId }).then(function (after) {
         var next = (after || []).find(function (i) { return i.projectId === item.projectId; });
-        return { file: next ? next.file : item.file, version: next ? { id: next.versionId } : null };
+        return Object.assign({ file: next ? next.file : item.file, version: next ? { id: next.versionId } : null }, extra);
       });
     });
   }
@@ -500,17 +502,27 @@
         var updated = 0;
         var failed = [];
         var reasons = [];
+        // Lo que pasó con el loader por el camino: se sube una vez (el primer mod que lo necesita) y los demás ya
+        // lo encuentran al día; los mods que quedaron en una versión anterior por no poder subirlo se cuentan.
+        var loaderUpdated = null;
+        var heldBack = 0;
         var chain = Promise.resolve();
         res.updates.forEach(function (u) {
           chain = chain.then(function () {
             return updateItem(p.instanceId, findContentItem(res.list, u.kind, u.file), true).then(
-              function () { updated++; },
+              function (r) {
+                updated++;
+                if (r && r.loaderUpdated) loaderUpdated = r.loaderUpdated;
+                if (r && r.heldBack) heldBack++;
+              },
               // El motivo no se pierde: p. ej. "No se actualizó X: pide Fabric Loader >=0.19.0 y la instancia usa 0.18.4".
               function (e) { failed.push(u.file); reasons.push(U.errorText(e) || ''); }
             );
           });
         });
-        return chain.then(function () { return { ok: true, updated: updated, failed: failed, reasons: reasons }; });
+        return chain.then(function () {
+          return { ok: true, updated: updated, failed: failed, reasons: reasons, loaderUpdated: loaderUpdated, heldBack: heldBack };
+        });
       }).catch(fail);
     },
     setContentVersion: function (p) {

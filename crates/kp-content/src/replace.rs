@@ -89,11 +89,11 @@ pub async fn replace_file_pinned(
     };
     dl.fetch_all(vec![item], STAGE, sink, cancel).await?;
     if kind == "mod" {
-        if let Some(problem) = pin.and_then(|p| presence::jar_loader_problem(&dest, p)) {
+        if let Some(issue) = pin.and_then(|p| presence::jar_loader_issue(&dest, p)) {
             if created {
                 let _ = std::fs::remove_file(&dest);
             }
-            return Err(crate::update::loader_refusal(&new.filename, &problem));
+            return Err(crate::update::loader_refusal(&new.filename, &issue));
         }
     }
 

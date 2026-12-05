@@ -243,7 +243,9 @@ pub async fn k_content_check_updates(state: State<'_, AppState>, instance_id: St
     state.core.content_updates(&instance_id).await
 }
 
-/// Actualiza un contenido de Modrinth a su última versión compatible. Devuelve `{ file, version }`.
+/// Actualiza un contenido de Modrinth a su última versión compatible. Devuelve `{ file, version, loaderUpdated, heldBack, ... }`.
+/// Si un mod pide un Fabric/Quilt Loader más nuevo, se sube el loader de la instancia (misma versión de Minecraft) o se
+/// instala la última versión del mod que funcione con el loader actual; el loader solo se toca con la instancia parada.
 #[tauri::command]
 pub async fn k_content_update(
     app: AppHandle,
@@ -253,7 +255,8 @@ pub async fn k_content_update(
     file: String,
 ) -> Result<Value, KpError> {
     let cancel = state.begin()?;
-    state.core.content_update(&instance_id, &kind, &file, None, &TauriSink(app), &cancel).await
+    let allow_loader_change = crate::cmd_instances::ensure_instance_idle(&instance_id).is_ok();
+    state.core.content_update_auto(&instance_id, &kind, &file, None, allow_loader_change, &TauriSink(app), &cancel).await
 }
 
 // ---------- CurseForge ----------

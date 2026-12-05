@@ -226,6 +226,9 @@ pub struct Core {
     curseforge_client_cache: Mutex<Option<(String, Arc<CurseForgeClient>)>>,
     /// Valor ofuscado de la clave embebida (`KINDYR_CF_EMBEDDED_K`, fijado por la app); se descifra perezosamente.
     embedded_curseforge_k: Mutex<Option<&'static str>>,
+    /// URL base alternativa para las listas y perfiles de Fabric/Quilt (un espejo o un servidor de pruebas). `None` =
+    /// los servidores oficiales.
+    pub loader_meta_base: Option<String>,
 }
 
 fn log(sink: &dyn EventSink, message: impl Into<String>) {
@@ -254,6 +257,7 @@ impl Core {
             curseforge_key: Mutex::new(None),
             curseforge_client_cache: Mutex::new(None),
             embedded_curseforge_k: Mutex::new(None),
+            loader_meta_base: None,
             root,
         })
     }
@@ -387,6 +391,19 @@ impl Core {
             .map(|(instance, _)| instance)
     }
 
+    /// Descarga el perfil de versión de Fabric o Quilt (el JSON, no el juego ni sus librerías) y devuelve su id.
+    /// `requested` = versión del loader; `None` = la estable recomendada. Usa `loader_meta_base` si está fijada.
+    pub(crate) async fn install_mod_loader_profile(&self, loader: &str, mc_version: &str, requested: Option<&str>) -> KpResult<String> {
+        let (versions_dir, meta_dir) = (self.paths.versions_dir(), self.paths.meta_dir());
+        match (loader, &self.loader_meta_base) {
+            ("fabric", Some(base)) => kp_instance::install_fabric_profile_from(&self.dl, &versions_dir, &meta_dir, mc_version, requested, base).await,
+            ("fabric", None) => kp_instance::install_fabric_profile(&self.dl, &versions_dir, &meta_dir, mc_version, requested).await,
+            ("quilt", Some(base)) => kp_instance::install_quilt_profile_from(&self.dl, &versions_dir, &meta_dir, mc_version, requested, base).await,
+            ("quilt", None) => kp_instance::install_quilt_profile(&self.dl, &versions_dir, &meta_dir, mc_version, requested).await,
+            _ => Err(KpError::new(ErrorCode::InstanceInvalid, "Este loader no tiene perfil que descargar.")),
+        }
+    }
+
     /// Instala la versión de Minecraft y el loader pedido (perfil de Fabric/Quilt o instalador de Forge/NeoForge)
     /// sin registrar ninguna instancia. Devuelve `(loader, versión del loader, id de versión)`. Lo usan la creación
     /// de instancias y el cambio de versión de una instancia existente.
@@ -402,14 +419,7 @@ impl Core {
             LoaderChoice::Vanilla => (Loader::Vanilla, None, mc_version.to_string()),
             LoaderChoice::Fabric(requested) => {
                 sink.emit(Event::StageStarted { stage: "fabric".into() });
-                let id = kp_instance::install_fabric_profile(
-                    &self.dl,
-                    &self.paths.versions_dir(),
-                    &self.paths.meta_dir(),
-                    mc_version,
-                    requested.as_deref(),
-                )
-                .await?;
+                let id = self.install_mod_loader_profile("fabric", mc_version, requested.as_deref()).await?;
                 sink.emit(Event::StageFinished { stage: "fabric".into() });
                 log(sink, format!("Perfil de Fabric instalado: {id}"));
                 // El id del perfil tiene la forma fabric-loader-<loader>-<mc>; se guarda la versión pedida o la deducida.
@@ -420,14 +430,7 @@ impl Core {
             }
             LoaderChoice::Quilt(requested) => {
                 sink.emit(Event::StageStarted { stage: "quilt".into() });
-                let id = kp_instance::install_quilt_profile(
-                    &self.dl,
-                    &self.paths.versions_dir(),
-                    &self.paths.meta_dir(),
-                    mc_version,
-                    requested.as_deref(),
-                )
-                .await?;
+                let id = self.install_mod_loader_profile("quilt", mc_version, requested.as_deref()).await?;
                 sink.emit(Event::StageFinished { stage: "quilt".into() });
                 log(sink, format!("Perfil de Quilt instalado: {id}"));
                 let deduced = requested.clone().or_else(|| {
@@ -911,6 +914,7 @@ impl Core {
 
     /// Aplica las actualizaciones de mods. `only` = ids de proyecto; `None` = todas. Un fallo no
     /// detiene a los demás (queda en `failed`); los mods de CurseForge sin clave se omiten.
+    /// No cambia el loader de la instancia: ver `mods_apply_updates_auto`.
     pub async fn mods_apply_updates(
         &self,
         instance_id: &str,
@@ -918,11 +922,63 @@ impl Core {
         sink: &dyn EventSink,
         cancel: &CancelToken,
     ) -> KpResult<UpdateReport> {
+        self.mods_apply_updates_auto(instance_id, only, false, sink, cancel).await
+    }
+
+    /// `mods_apply_updates` resolviendo los mods que piden un Fabric/Quilt Loader más nuevo que el de la instancia
+    /// (Modrinth y CurseForge no publican ese requisito: solo lo dice el jar, que se comprueba tras descargarlo):
+    ///
+    /// 1. Primera pasada: la última versión de cada mod. Los que piden un loader más nuevo no se instalan y quedan
+    ///    anotados con el rango que piden.
+    /// 2. Con `allow_loader_change`, se sube el loader (misma versión de Minecraft) a la versión estable más nueva
+    ///    que cumpla todo eso sin romper los mods que ya cargan (`raise_loader_for`). Es lo que da a cada mod su
+    ///    última versión.
+    /// 3. Segunda pasada solo con los rechazados: si el loader ya alcanza se instalan; si no (no se puede cambiar el
+    ///    loader, es Forge/NeoForge, ninguna versión estable llega…) se instala la versión más reciente de cada mod
+    ///    que sí funciona con el loader (`held_back`). Solo si ninguna sirve queda en `failed`, con el motivo.
+    ///
+    /// `allow_loader_change` es `false` cuando el juego está abierto o la instancia se está preparando.
+    pub async fn mods_apply_updates_auto(
+        &self,
+        instance_id: &str,
+        only: Option<&[String]>,
+        allow_loader_change: bool,
+        sink: &dyn EventSink,
+        cancel: &CancelToken,
+    ) -> KpResult<UpdateReport> {
         cancel.check()?;
+        let mut report = self.apply_updates_pass(instance_id, only, false, sink, cancel).await?;
+        let mut ranges: Vec<String> = report.failed.iter().filter_map(|f| f.loader_range.clone()).collect();
+        if ranges.is_empty() {
+            return Ok(report);
+        }
+        ranges.sort();
+        ranges.dedup();
+        let blocked: Vec<String> = report.failed.iter().filter(|f| f.loader_range.is_some()).map(|f| f.project_id.clone()).collect();
+        let loader_updated = if allow_loader_change { self.raise_loader_for(instance_id, &ranges, sink, cancel).await? } else { None };
+        let second = self.apply_updates_pass(instance_id, Some(&blocked), true, sink, cancel).await?;
+        report.failed.retain(|f| f.loader_range.is_none());
+        report.updated.extend(second.updated);
+        report.failed.extend(second.failed);
+        report.held_back.extend(second.held_back);
+        report.loader_updated = loader_updated;
+        Ok(report)
+    }
+
+    /// Una pasada de actualización de mods de Modrinth y CurseForge con el loader que tiene la instancia ahora.
+    /// Con `fallbacks`, un mod cuya última versión pide un loader más nuevo prueba las anteriores.
+    async fn apply_updates_pass(
+        &self,
+        instance_id: &str,
+        only: Option<&[String]>,
+        fallbacks: bool,
+        sink: &dyn EventSink,
+        cancel: &CancelToken,
+    ) -> KpResult<UpdateReport> {
         let (instance, game_dir, loader) = self.mod_context(instance_id)?;
-        // La versión del loader de la instancia: un mod que pide uno más nuevo no se instala (queda en `failed`).
+        // La versión del loader de la instancia: un mod que pide uno más nuevo no se instala.
         let loader_version = instance.loader_version.as_deref();
-        let mut report = kp_content::update::apply_updates_pinned(
+        let mut report = kp_content::update::apply_updates_policy(
             &self.modrinth,
             &self.dl,
             &game_dir,
@@ -930,6 +986,7 @@ impl Core {
             loader,
             loader_version,
             only,
+            fallbacks,
             sink,
             cancel,
         )
@@ -937,7 +994,7 @@ impl Core {
         if self.has_curseforge_mods(&game_dir)? {
             match self.curseforge_client() {
                 Ok(client) => {
-                    let cf = kp_content::update::apply_cf_updates_pinned(
+                    let cf = kp_content::update::apply_cf_updates_policy(
                         &client,
                         &self.dl,
                         &game_dir,
@@ -945,12 +1002,14 @@ impl Core {
                         loader,
                         loader_version,
                         only,
+                        fallbacks,
                         sink,
                         cancel,
                     )
                     .await?;
                     report.updated.extend(cf.updated);
                     report.failed.extend(cf.failed);
+                    report.held_back.extend(cf.held_back);
                 }
                 Err(e) => log(sink, format!("Mods de CurseForge omitidos: {}", e.message)),
             }

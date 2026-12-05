@@ -489,6 +489,21 @@ pub struct LoaderPin<'a> {
 /// (`quilt_loader`): declaran el rango en el descriptor y abortan el arranque con "Incompatible mods found!".
 /// Un rango que no se sabe evaluar no da problema: mejor dejar pasar que bloquear por un conflicto inventado.
 pub fn loader_requirement_problem(meta: &JarMeta, pin: LoaderPin) -> Option<String> {
+    loader_requirement_issue(meta, pin).map(|issue| issue.message)
+}
+
+/// Un jar que no puede cargar con el loader de la instancia: el texto para el usuario y el rango que el jar pide
+/// (p. ej. `>=0.19.0`), con el que se puede buscar un loader que sí lo cumpla.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct LoaderIssue {
+    /// "pide Fabric Loader >=0.19.0 y la instancia usa 0.18.4".
+    pub message: String,
+    /// Rango tal como lo declara el jar.
+    pub range: String,
+}
+
+/// Como `loader_requirement_problem`, pero devuelve también el rango que el jar pide.
+pub fn loader_requirement_issue(meta: &JarMeta, pin: LoaderPin) -> Option<LoaderIssue> {
     if meta.toml {
         return None;
     }
@@ -502,16 +517,58 @@ pub fn loader_requirement_problem(meta: &JarMeta, pin: LoaderPin) -> Option<Stri
         return None;
     }
     let (_, range) = meta.depends.iter().find(|(id, _)| id == dep)?;
-    range_rejects(range, version, false)?
-        .then(|| format!("pide {label} {} y la instancia usa {version}", range.replace("||", " o ")))
+    range_rejects(range, version, false)?.then(|| LoaderIssue {
+        message: format!("pide {label} {} y la instancia usa {version}", range.replace("||", " o ")),
+        range: range.clone(),
+    })
 }
 
 /// `loader_requirement_problem` sobre un jar en disco. Un archivo que no se puede leer, que no es un jar o que
 /// no declara su loader no es un problema que se pueda afirmar.
 pub fn jar_loader_problem(path: &Path, pin: LoaderPin) -> Option<String> {
+    jar_loader_issue(path, pin).map(|issue| issue.message)
+}
+
+/// `loader_requirement_issue` sobre un jar en disco.
+pub fn jar_loader_issue(path: &Path, pin: LoaderPin) -> Option<LoaderIssue> {
     let file = std::fs::File::open(path).ok()?;
     let meta = read_jar_meta_from(BufReader::new(file))?;
-    loader_requirement_problem(&meta, pin)
+    loader_requirement_issue(&meta, pin)
+}
+
+/// Metadatos de los jars activos de `mods_dir` (los `.disabled` no cargan). Los que no son un mod de Fabric/Quilt/
+/// Forge legibles se omiten. Usa la misma caché por ruta que el escaneo de la instancia.
+pub fn installed_jar_metas(mods_dir: &Path) -> Vec<JarMeta> {
+    scan_disk(mods_dir).into_iter().filter(|d| d.enabled).filter_map(|d| d.meta).collect()
+}
+
+/// La versión de loader más nueva a la que se puede subir una instancia para que cumpla lo que piden unos jars
+/// sin romper lo que ya funciona.
+///
+/// - `available`: versiones del loader que se aceptan como destino (el llamador deja solo las estables), en
+///   cualquier orden.
+/// - `current`: la versión que usa la instancia. Solo se sube: el destino es estrictamente mayor.
+/// - `needed`: rangos que el destino debe cumplir (los de los jars que hoy no cargan, ver `LoaderIssue::range`).
+/// - `installed`: los jars ya instalados. Un destino que haría fallar a un jar que hoy carga bien se descarta
+///   (algún mod declara un tope, p. ej. `fabricloader <0.19`); uno que ya fallaba con `current` no cuenta.
+///
+/// `None` si ninguna versión sirve: entonces la actualización debe buscar una versión del mod más antigua.
+pub fn best_loader_upgrade(loader: &str, current: &str, available: &[String], needed: &[String], installed: &[JarMeta]) -> Option<String> {
+    let current_parts = version_parts(current)?;
+    let mut candidates: Vec<(Vec<u64>, &String)> = available
+        .iter()
+        .filter_map(|v| version_parts(v).map(|p| (p, v)))
+        .filter(|(p, _)| cmp_versions(p, &current_parts) == std::cmp::Ordering::Greater)
+        .collect();
+    candidates.sort_by(|a, b| cmp_versions(&b.0, &a.0));
+    let broken_now: Vec<bool> = installed.iter().map(|m| loader_requirement_issue(m, LoaderPin { loader, version: current }).is_some()).collect();
+    candidates.into_iter().map(|(_, v)| v).find(|v| {
+        let satisfies_needed = needed.iter().all(|range| range_rejects(range, v, false) == Some(false));
+        let pin = LoaderPin { loader, version: v };
+        let keeps_working = installed.iter().zip(&broken_now).all(|(m, broken)| *broken || loader_requirement_issue(m, pin).is_none());
+        satisfies_needed && keeps_working
+    })
+    .cloned()
 }
 
 // ------------------------------------------------------------------ escaneo
