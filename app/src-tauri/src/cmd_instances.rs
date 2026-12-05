@@ -159,7 +159,7 @@ impl Drop for PreparingGuard {
 /// Las operaciones que reescriben la instancia (reparar, cambiar de versión, duplicar, borrar) no se hacen con el
 /// juego abierto ni mientras se prepara: archivos bloqueados, `instance.json` que no corresponde a lo que corre,
 /// copias de mundos en uso.
-fn ensure_instance_idle(instance_id: &str) -> Result<(), KpError> {
+pub(crate) fn ensure_instance_idle(instance_id: &str) -> Result<(), KpError> {
     if instance_has_session(instance_id) {
         return Err(err(ErrorCode::InstanceInvalid, "La instancia se está ejecutando."));
     }

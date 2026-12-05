@@ -293,7 +293,13 @@ async fn plan_install_gated(
                 .unwrap_or_else(|| key.clone());
             // Una dependencia que no es un mod (modpack, pack de recursos...) no se puede instalar como tal.
             let required = job.required_by.is_some();
-            if let Some(found) = present_now.find(&presence::keys_curseforge(job.mod_id)) {
+            // El slug también cuenta: el mismo mod puesto desde Modrinth o a mano no tiene el id de CurseForge, pero su
+            // jar sí trae el mismo id de mod (sin esto, p. ej. Fabric Language Kotlin quedaba dos veces).
+            let keys = match &info {
+                Some(i) => presence::keys_curseforge_slug(job.mod_id, &i.slug),
+                None => presence::keys_curseforge(job.mod_id),
+            };
+            if let Some(found) = present_now.find(&keys) {
                 note_cf_present(&mut plan, found, required, &key, &title);
                 continue;
             }

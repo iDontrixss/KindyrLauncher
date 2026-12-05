@@ -10,8 +10,8 @@ mod quilt;
 #[cfg(test)]
 mod test_support;
 
-pub use fabric::{fabric_loader_versions, install_fabric_profile, FabricLoader};
-pub use quilt::{install_quilt_profile, quilt_loader_versions, QuiltLoader};
+pub use fabric::{fabric_loader_versions, fabric_loader_versions_from, install_fabric_profile, install_fabric_profile_from, FabricLoader};
+pub use quilt::{install_quilt_profile, install_quilt_profile_from, quilt_loader_versions, quilt_loader_versions_from, QuiltLoader};
 pub use instance::{Instance, InstanceStore, Loader};
 pub use adopt::{
     adopt, plan_adoption, AdoptMode, AdoptOptions, AdoptedInstance, AdoptionFailure, AdoptionPlan,

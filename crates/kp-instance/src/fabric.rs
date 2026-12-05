@@ -55,7 +55,8 @@ pub async fn fabric_loader_versions(
     fabric_loader_versions_from(dl, cache_dir, mc_version, FABRIC_META).await
 }
 
-async fn fabric_loader_versions_from(
+/// Como `fabric_loader_versions`, contra otra URL base (un espejo o un servidor de pruebas).
+pub async fn fabric_loader_versions_from(
     dl: &Downloader,
     cache_dir: &Path,
     mc_version: &str,
@@ -87,7 +88,8 @@ pub async fn install_fabric_profile(
         .await
 }
 
-async fn install_fabric_profile_from(
+/// Como `install_fabric_profile`, contra otra URL base (un espejo o un servidor de pruebas).
+pub async fn install_fabric_profile_from(
     dl: &Downloader,
     versions_dir: &Path,
     cache_dir: &Path,

@@ -7,6 +7,7 @@ use std::path::Path;
 use kp_download::{Checksum, DownloadItem, Downloader};
 use kp_types::{CancelToken, ErrorCode, EventSink, KpError, KpResult};
 
+use crate::presence::{self, LoaderPin};
 use crate::{is_safe_filename, kind_dir, read_manifest, require_verified_download, retire_old_files, with_manifest, InstalledMod, STAGE};
 
 /// Archivo nuevo ya resuelto por el llamador (URL y hashes de la API del proveedor).
@@ -43,6 +44,24 @@ pub async fn replace_file(
     sink: &dyn EventSink,
     cancel: &CancelToken,
 ) -> KpResult<InstalledMod> {
+    replace_file_pinned(dl, game_dir, kind, old_filename, new, source, None, sink, cancel).await
+}
+
+/// Como `replace_file`, pero con el loader de la instancia: si el jar nuevo es un mod que pide un Fabric/Quilt
+/// Loader más nuevo, no se instala (el archivo anterior y el manifiesto quedan como estaban, y el jar descargado
+/// se borra) y se devuelve un error que dice qué pide. Solo mira jars de `mods/`.
+#[allow(clippy::too_many_arguments)]
+pub async fn replace_file_pinned(
+    dl: &Downloader,
+    game_dir: &Path,
+    kind: &str,
+    old_filename: &str,
+    new: NewFile,
+    source: &str,
+    pin: Option<LoaderPin<'_>>,
+    sink: &dyn EventSink,
+    cancel: &CancelToken,
+) -> KpResult<InstalledMod> {
     cancel.check()?;
     let dir = kind_dir(kind).ok_or_else(|| KpError::new(ErrorCode::InstanceInvalid, "Tipo de contenido inválido."))?;
     let kind = kind.trim().to_ascii_lowercase();
@@ -69,6 +88,14 @@ pub async fn replace_file(
         size: (new.size > 0).then_some(new.size),
     };
     dl.fetch_all(vec![item], STAGE, sink, cancel).await?;
+    if kind == "mod" {
+        if let Some(issue) = pin.and_then(|p| presence::jar_loader_issue(&dest, p)) {
+            if created {
+                let _ = std::fs::remove_file(&dest);
+            }
+            return Err(crate::update::loader_refusal(&new.filename, &issue));
+        }
+    }
 
     // Orden seguro (S7-01): archivo nuevo verificado -> manifiesto -> borrar el viejo. Se vuelve a leer bajo
     // candado: el manifiesto pudo cambiar durante la descarga.

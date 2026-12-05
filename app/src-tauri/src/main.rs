@@ -213,7 +213,9 @@ async fn mods_check_updates(state: State<'_, AppState>, instance_id: String) -> 
 #[tauri::command]
 async fn mods_apply_updates(app: AppHandle, state: State<'_, AppState>, instance_id: String, only: Option<Vec<String>>) -> Result<kp_core::kp_content::update::UpdateReport, KpError> {
     let cancel = state.begin()?;
-    state.core.mods_apply_updates(&instance_id, only.as_deref(), &TauriSink(app), &cancel).await
+    // El loader de la instancia solo se sube con la instancia parada (ver `mods_apply_updates_auto`).
+    let allow_loader_change = cmd_instances::ensure_instance_idle(&instance_id).is_ok();
+    state.core.mods_apply_updates_auto(&instance_id, only.as_deref(), allow_loader_change, &TauriSink(app), &cancel).await
 }
 
 // ---------- Cuentas ----------
