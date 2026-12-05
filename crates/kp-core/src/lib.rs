@@ -371,6 +371,22 @@ impl Core {
         Ok((instance, warnings))
     }
 
+    /// Crea la instancia de un modpack. Nunca instala Fabric API / QSL aparte: el modpack trae las suyas, con la
+    /// versión que sus demás mods necesitan, y una segunda copia dejaría dos jars con el mismo id de mod
+    /// (Fabric no arranca con mods duplicados). Da igual el ajuste global `autoInstallBaseDeps`.
+    async fn create_pack_instance(
+        &self,
+        name: &str,
+        mc_version: &str,
+        loader: LoaderChoice,
+        sink: &dyn EventSink,
+        cancel: &CancelToken,
+    ) -> KpResult<Instance> {
+        self.create_instance_report_opts(name, mc_version, loader, ext_instances::default_memory_mb(), Some(false), sink, cancel)
+            .await
+            .map(|(instance, _)| instance)
+    }
+
     /// Instala la versión de Minecraft y el loader pedido (perfil de Fabric/Quilt o instalador de Forge/NeoForge)
     /// sin registrar ninguna instancia. Devuelve `(loader, versión del loader, id de versión)`. Lo usan la creación
     /// de instancias y el cambio de versión de una instancia existente.
@@ -701,7 +717,7 @@ impl Core {
             sink,
             format!("Modpack '{}': Minecraft {} con {}, {} archivos", info.name, info.mc_version, info.loader, info.files),
         );
-        let instance = self.create_instance(&name, &info.mc_version, choice, ext_instances::default_memory_mb(), sink, cancel).await?;
+        let instance = self.create_pack_instance(&name, &info.mc_version, choice, sink, cancel).await?;
         let game_dir = self.instances.game_dir(&instance.id)?;
         match kp_content::mrpack::install_into(&self.dl, path, &game_dir, sink, cancel).await {
             Ok(_) => {
@@ -845,7 +861,7 @@ impl Core {
             sink,
             format!("Modpack '{}': Minecraft {} con {}, {} archivos", info.name, info.mc_version, info.loader, info.files),
         );
-        let instance = self.create_instance(&name, &info.mc_version, choice, ext_instances::default_memory_mb(), sink, cancel).await?;
+        let instance = self.create_pack_instance(&name, &info.mc_version, choice, sink, cancel).await?;
         let game_dir = self.instances.game_dir(&instance.id)?;
         match kp_content::curseforge::install_into(client, &self.dl, path, &game_dir, CF_PACK_CONCURRENCY, sink, cancel).await {
             Ok(report) => {
@@ -904,12 +920,15 @@ impl Core {
     ) -> KpResult<UpdateReport> {
         cancel.check()?;
         let (instance, game_dir, loader) = self.mod_context(instance_id)?;
-        let mut report = kp_content::update::apply_updates(
+        // La versión del loader de la instancia: un mod que pide uno más nuevo no se instala (queda en `failed`).
+        let loader_version = instance.loader_version.as_deref();
+        let mut report = kp_content::update::apply_updates_pinned(
             &self.modrinth,
             &self.dl,
             &game_dir,
             &instance.mc_version,
             loader,
+            loader_version,
             only,
             sink,
             cancel,
@@ -918,12 +937,13 @@ impl Core {
         if self.has_curseforge_mods(&game_dir)? {
             match self.curseforge_client() {
                 Ok(client) => {
-                    let cf = kp_content::update::apply_cf_updates(
+                    let cf = kp_content::update::apply_cf_updates_pinned(
                         &client,
                         &self.dl,
                         &game_dir,
                         &instance.mc_version,
                         loader,
+                        loader_version,
                         only,
                         sink,
                         cancel,

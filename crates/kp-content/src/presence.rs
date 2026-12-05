@@ -44,6 +44,9 @@ pub struct JarMeta {
     pub version: Option<String>,
     /// (modId requerido, rango). `toml` indica sintaxis de `mods.toml` (Forge/NeoForge) en vez de semver de Fabric.
     pub depends: Vec<(String, String)>,
+    /// (modId, rango) que este mod declara incompatibles (`breaks` de Fabric/Quilt): si el mod indicado está
+    /// instalado en una versión dentro del rango, el loader se niega a arrancar. Vacío en Forge/NeoForge.
+    pub breaks: Vec<(String, String)>,
     pub toml: bool,
 }
 
@@ -120,6 +123,36 @@ pub fn keys_modrinth(project_id: &str) -> Vec<String> {
     keys
 }
 
+/// Como `keys_modrinth`, y además el slug del proyecto como id de mod (`mid:`). El slug casi siempre coincide con el
+/// id del mod dentro del jar (`fabric-language-kotlin`, `sodium-extra`), así que reconoce un mod que ya está puesto
+/// desde otra plataforma (CurseForge, a mano) y que no se podría emparejar por id de proyecto. No hace falta que
+/// coincidan siempre: lo que no se reconoce se instala como antes y el aviso de duplicados lo señala.
+pub fn keys_modrinth_slug(project_id: &str, slug: &str) -> Vec<String> {
+    let mut keys = keys_modrinth(project_id);
+    keys.extend(slug_mid_keys(slug));
+    keys
+}
+
+/// Como `keys_curseforge`, con el slug del mod como id de mod (ver `keys_modrinth_slug`).
+pub fn keys_curseforge_slug(mod_id: u64, slug: &str) -> Vec<String> {
+    let mut keys = keys_curseforge(mod_id);
+    keys.extend(slug_mid_keys(slug));
+    keys
+}
+
+/// `mid:<slug>` y su variante con guion bajo (los ids de mod de Fabric usan `_` donde los slugs usan `-`).
+fn slug_mid_keys(slug: &str) -> Vec<String> {
+    let slug = slug.trim().to_ascii_lowercase();
+    if slug.is_empty() || !slug.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_') {
+        return Vec::new();
+    }
+    let mut keys = vec![format!("mid:{slug}")];
+    if slug.contains('-') {
+        keys.push(format!("mid:{}", slug.replace('-', "_")));
+    }
+    keys
+}
+
 /// Claves de un mod de CurseForge (su id numérico, y los ids conocidos de otras plataformas).
 pub fn keys_curseforge(mod_id: u64) -> Vec<String> {
     let mut keys = vec![format!("cf:{mod_id}")];
@@ -187,10 +220,16 @@ fn fabric_meta(text: &str) -> Option<JarMeta> {
         .as_object()
         .map(|o| o.iter().map(|(id, r)| (id.clone(), json_ranges(r))).collect())
         .unwrap_or_default();
+    // `breaks` no lo publica Modrinth ni CurseForge: solo está dentro del jar. Un rango vacío no se puede evaluar.
+    let breaks = v["breaks"]
+        .as_object()
+        .map(|o| o.iter().map(|(id, r)| (id.clone(), json_ranges(r))).filter(|(_, r)| !r.is_empty()).collect())
+        .unwrap_or_default();
     Some(JarMeta {
         mod_id: v["id"].as_str().map(str::to_string),
         version: v["version"].as_str().map(str::to_string),
         depends,
+        breaks,
         toml: false,
     })
 }
@@ -210,7 +249,37 @@ fn quilt_meta(text: &str) -> Option<JarMeta> {
             _ => {}
         }
     }
-    Some(JarMeta { mod_id: q["id"].as_str().map(str::to_string), version: q["version"].as_str().map(str::to_string), depends, toml: false })
+    // Quilt: `breaks` es una lista de ids (cualquier versión) o de objetos `{ id, versions }`.
+    let mut breaks = Vec::new();
+    for b in q["breaks"].as_array().into_iter().flatten() {
+        match b {
+            serde_json::Value::String(id) => breaks.push((id.clone(), "*".to_string())),
+            serde_json::Value::Object(_) => {
+                if let Some(id) = b["id"].as_str() {
+                    // Sin `versions` = cualquier versión. Una forma que no se sabe leer (objeto `all`/`any`) se omite:
+                    // mejor no avisar que avisar de un conflicto que no existe.
+                    match &b["versions"] {
+                        serde_json::Value::Null => breaks.push((id.to_string(), "*".to_string())),
+                        v @ (serde_json::Value::String(_) | serde_json::Value::Array(_)) => {
+                            let range = json_ranges(v);
+                            if !range.is_empty() {
+                                breaks.push((id.to_string(), range));
+                            }
+                        }
+                        _ => {}
+                    }
+                }
+            }
+            _ => {}
+        }
+    }
+    Some(JarMeta {
+        mod_id: q["id"].as_str().map(str::to_string),
+        version: q["version"].as_str().map(str::to_string),
+        depends,
+        breaks,
+        toml: false,
+    })
 }
 
 /// Lectura mínima de `mods.toml`: `modId`/`version` del primer `[[mods]]` y `modId`/`versionRange`
@@ -403,6 +472,46 @@ pub fn range_rejects(range: &str, version: &str, toml: bool) -> Option<bool> {
     }
     let ok = if toml { toml_accepts(range, version)? } else { fabric_accepts(range, version)? };
     Some(!ok)
+}
+
+// ------------------------------------------------------------------ loader de la instancia
+
+/// Loader de la instancia y su versión: contra ellos se comprueba el loader que un jar dice necesitar.
+#[derive(Debug, Clone, Copy)]
+pub struct LoaderPin<'a> {
+    /// `fabric` | `quilt` | `forge` | `neoforge`. Solo Fabric y Quilt se comprueban.
+    pub loader: &'a str,
+    pub version: &'a str,
+}
+
+/// Por qué un jar no puede cargar con el loader de la instancia (p. ej. "pide Fabric Loader >=0.19.0 y la
+/// instancia usa 0.18.4"), o `None` si lo cumple o no se puede saber. Solo Fabric (`fabricloader`) y Quilt
+/// (`quilt_loader`): declaran el rango en el descriptor y abortan el arranque con "Incompatible mods found!".
+/// Un rango que no se sabe evaluar no da problema: mejor dejar pasar que bloquear por un conflicto inventado.
+pub fn loader_requirement_problem(meta: &JarMeta, pin: LoaderPin) -> Option<String> {
+    if meta.toml {
+        return None;
+    }
+    let (dep, label) = match pin.loader.trim().to_ascii_lowercase().as_str() {
+        "fabric" => ("fabricloader", "Fabric Loader"),
+        "quilt" => ("quilt_loader", "Quilt Loader"),
+        _ => return None,
+    };
+    let version = pin.version.trim();
+    if version.is_empty() {
+        return None;
+    }
+    let (_, range) = meta.depends.iter().find(|(id, _)| id == dep)?;
+    range_rejects(range, version, false)?
+        .then(|| format!("pide {label} {} y la instancia usa {version}", range.replace("||", " o ")))
+}
+
+/// `loader_requirement_problem` sobre un jar en disco. Un archivo que no se puede leer, que no es un jar o que
+/// no declara su loader no es un problema que se pueda afirmar.
+pub fn jar_loader_problem(path: &Path, pin: LoaderPin) -> Option<String> {
+    let file = std::fs::File::open(path).ok()?;
+    let meta = read_jar_meta_from(BufReader::new(file))?;
+    loader_requirement_problem(&meta, pin)
 }
 
 // ------------------------------------------------------------------ escaneo
@@ -619,24 +728,94 @@ pub fn activate(game_dir: &Path, disabled_name: &str) -> std::io::Result<()> {
     std::fs::rename(mods.join(disabled_name), target)
 }
 
-/// Avisos para los mods recién instalados: su rango de dependencia no encaja con la versión que ya
-/// hay instalada de esa dependencia. No instala nada ni cambia el manifiesto.
+/// `true` si la versión instalada cae DENTRO del rango que un mod declara incompatible (`breaks`). Un rango o
+/// una versión que no se pueden evaluar no cuentan como conflicto.
+fn breaks_hit(range: &str, version: &str) -> bool {
+    // Fabric ordena las pre-release (`1.21-4.5`, `0.9.3-beta.1`) por debajo de la versión final y este comparador
+    // las ignora. Con una de por medio (en la versión o en un límite del rango, p. ej. `<=3.4.0-fabric`) no se puede
+    // asegurar el resultado, y es mejor no avisar que avisar de un conflicto que quizá no existe. El `-` final de
+    // `<0.8.7-` no es una pre-release: es el límite "antes de cualquier pre-release de 0.8.7".
+    let limit_has_prerelease = range
+        .split(|c: char| c.is_whitespace() || c == '|')
+        .any(|tok| has_prerelease(tok.trim_start_matches(['>', '<', '=', '~', '^'])));
+    if has_prerelease(version) || limit_has_prerelease {
+        return false;
+    }
+    range_rejects(range, version, false) == Some(false)
+}
+
+/// `true` si la versión lleva sufijo de pre-release (`1.0-beta`), sin contar los metadatos de compilación tras `+`.
+fn has_prerelease(version: &str) -> bool {
+    let core = version.split('+').next().unwrap_or(version);
+    matches!(core.split_once('-'), Some((_, suffix)) if !suffix.is_empty())
+}
+
+/// Avisos para los mods recién instalados, antes de que el juego falle al cargarlos. No instala nada ni cambia
+/// el manifiesto. Cubre lo que Fabric comprueba al arrancar:
+/// - su rango de dependencia (`depends`) no encaja con la versión instalada de esa dependencia;
+/// - declara incompatible (`breaks`) un mod que ya está instalado en esa versión (p. ej. MaLiLib 0.27.21 con
+///   Sodium anterior a 0.8.7: Modrinth no lo publica, solo está dentro del jar);
+/// - lo ya instalado pide o rechaza la versión que acaba de entrar;
+/// - el mismo mod quedó dos veces en `mods` (dos jars con el mismo id).
 pub fn range_warnings(game_dir: &Path, new_files: &[String]) -> KpResult<Vec<String>> {
     let presence = scan_instance(game_dir)?;
+    let active = |f: &&Found| f.enabled;
     let mut out = Vec::new();
-    for new in presence.found.iter().filter(|f| f.enabled && new_files.contains(&f.filename)) {
-        let Some(meta) = &new.meta else { continue };
-        for (dep, range) in &meta.depends {
-            let Some(dep_found) = presence.found.iter().find(|f| f.enabled && f.mod_id.as_deref() == Some(dep.as_str())) else {
-                continue;
-            };
-            let Some(version) = dep_found.version.as_deref() else { continue };
-            if range_rejects(range, version, meta.toml) == Some(true) {
-                out.push(format!(
-                    "{} pide {dep} {range}, pero tienes instalada la versión {version}. Actualiza {dep} o quita {}.",
-                    new.filename, new.filename
-                ));
+    for new in presence.found.iter().filter(active).filter(|f| new_files.contains(&f.filename)) {
+        if let Some(meta) = &new.meta {
+            for (dep, range) in &meta.depends {
+                let Some(dep_found) = presence.found.iter().filter(active).find(|f| f.mod_id.as_deref() == Some(dep.as_str())) else {
+                    continue;
+                };
+                let Some(version) = dep_found.version.as_deref() else { continue };
+                if range_rejects(range, version, meta.toml) == Some(true) {
+                    out.push(format!(
+                        "{} pide {dep} {range}, pero tienes instalada la versión {version}. Actualiza {dep} o quita {}.",
+                        new.filename, new.filename
+                    ));
+                }
             }
+            for (other, range) in &meta.breaks {
+                let found = presence.found.iter().filter(active).find(|f| f.mod_id.as_deref() == Some(other.as_str()) && f.filename != new.filename);
+                let Some(version) = found.and_then(|f| f.version.as_deref()) else { continue };
+                if breaks_hit(range, version) {
+                    out.push(format!(
+                        "{} no es compatible con {other} {range}, y tienes instalada la versión {version}. Actualiza {other} o quita {}.",
+                        new.filename, new.filename
+                    ));
+                }
+            }
+        }
+        let Some(new_id) = new.mod_id.as_deref() else { continue };
+        let new_version = new.version.as_deref();
+        // Lo que ya estaba instalado y no admite el mod (o la versión) que acaba de entrar.
+        for other in presence.found.iter().filter(active).filter(|f| f.filename != new.filename) {
+            let (Some(meta), Some(version)) = (&other.meta, new_version) else { continue };
+            for (dep, range) in meta.depends.iter().filter(|(d, _)| d == new_id) {
+                if range_rejects(range, version, meta.toml) == Some(true) {
+                    out.push(format!(
+                        "{} pide {dep} {range}, pero acabas de instalar la versión {version}. Actualiza {} o quita {}.",
+                        other.filename, other.filename, new.filename
+                    ));
+                }
+            }
+            for (broken, range) in meta.breaks.iter().filter(|(b, _)| b == new_id) {
+                if breaks_hit(range, version) {
+                    out.push(format!(
+                        "{} no es compatible con {broken} {range}, y acabas de instalar la versión {version}. Actualiza {} o quita {}.",
+                        other.filename, other.filename, new.filename
+                    ));
+                }
+            }
+        }
+        let twins: Vec<&str> =
+            presence.found.iter().filter(active).filter(|f| f.mod_id.as_deref() == Some(new_id) && f.filename != new.filename).map(|f| f.filename.as_str()).collect();
+        if !twins.is_empty() {
+            out.push(format!(
+                "«{new_id}» está dos veces en mods ({} y {}): el juego no arranca con mods duplicados. Quita una de las copias.",
+                new.filename,
+                twins.join(", ")
+            ));
         }
     }
     out.sort();

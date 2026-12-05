@@ -499,16 +499,18 @@
       return collectUpdates(p.instanceId).then(function (res) {
         var updated = 0;
         var failed = [];
+        var reasons = [];
         var chain = Promise.resolve();
         res.updates.forEach(function (u) {
           chain = chain.then(function () {
             return updateItem(p.instanceId, findContentItem(res.list, u.kind, u.file), true).then(
               function () { updated++; },
-              function () { failed.push(u.file); }
+              // El motivo no se pierde: p. ej. "No se actualizó X: pide Fabric Loader >=0.19.0 y la instancia usa 0.18.4".
+              function (e) { failed.push(u.file); reasons.push(U.errorText(e) || ''); }
             );
           });
         });
-        return chain.then(function () { return { ok: true, updated: updated, failed: failed }; });
+        return chain.then(function () { return { ok: true, updated: updated, failed: failed, reasons: reasons }; });
       }).catch(fail);
     },
     setContentVersion: function (p) {

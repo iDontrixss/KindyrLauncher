@@ -3,10 +3,12 @@
 //! Equivalente al flujo de Kindyr (Electron): `main/instance-content.js` y `main/ipc/content.js`.
 //! - `check_updates`: por cada mod de Modrinth del manifiesto pide las versiones del proyecto
 //!   filtradas por versión de Minecraft (y por loader, solo si es uno real de mods) y toma la más
-//!   reciente por `date_published`, sea release, beta o alpha. Hay update si su id difiere del
-//!   instalado.
+//!   reciente por `date_published` sin bajar de canal (`newest_in_channel`): quien tiene una release
+//!   solo recibe releases; quien tiene una beta, betas y releases; quien tiene una alpha, cualquiera.
+//!   Hay update si su id difiere del instalado.
 //! - `apply_updates`: descarga el archivo primario verificado con sha1, borra la versión anterior
-//!   (nombre activo y variante `.disabled`) y actualiza `kindyr-content.json`.
+//!   (nombre activo y variante `.disabled`) y actualiza `kindyr-content.json`. Con la versión del loader
+//!   de la instancia (`apply_updates_pinned`) no instala un jar que pide un Fabric/Quilt Loader más nuevo.
 //! - `update_modpack`: aplica un `.mrpack` nuevo sobre un modpack instalado: quita lo que el pack
 //!   anterior escribió y el nuevo ya no trae, añade o reemplaza lo nuevo y conserva mundos,
 //!   opciones y archivos del usuario.
@@ -19,7 +21,7 @@ use std::collections::{BTreeMap, HashSet};
 use std::io::Read;
 use std::path::{Path, PathBuf};
 
-use kp_curseforge::{pick_primary_file, CurseForgeClient};
+use kp_curseforge::{CfFile, CurseForgeClient};
 use kp_download::{Checksum, DownloadItem, Downloader};
 use kp_modrinth::{ModrinthClient, Version};
 use kp_types::{CancelToken, ErrorCode, EventSink, KpError, KpResult};
@@ -27,6 +29,7 @@ use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha512};
 
 use crate::mrpack;
+use crate::presence::{self, LoaderPin};
 use crate::{is_safe_filename, InstalledMod};
 
 const MODPACK_FILE: &str = "kindyr-modpack.json";
@@ -306,15 +309,68 @@ fn loader_filter(loader: &str) -> Option<String> {
     matches!(l.as_str(), "fabric" | "forge" | "neoforge" | "quilt").then_some(l)
 }
 
-/// Como `pickLatestVersion` de Kindyr: la de `date_published` más reciente, sin filtrar canal.
-/// Las fechas de Modrinth son RFC 3339 en UTC con el mismo formato, así que se comparan como texto.
-fn newest(list: Vec<Version>) -> Option<Version> {
-    list.into_iter()
-        .filter(|v| v.primary_file().is_some())
-        .fold(None, |best: Option<Version>, v| match best {
+/// Estabilidad de un canal de Modrinth: release (0), beta (1), alpha (2). Un canal que no se conoce cuenta como
+/// el menos estable, para que nunca entre en una actualización de una versión estable.
+pub fn channel_rank(version_type: &str) -> u8 {
+    match version_type.trim().to_ascii_lowercase().as_str() {
+        "release" => 0,
+        "beta" => 1,
+        _ => 2,
+    }
+}
+
+/// La versión con `date_published` más reciente a la que puede pasar un mod ya instalado sin bajar de canal:
+/// la instalada marca el tope (release solo acepta releases; beta, betas y releases; alpha, cualquiera). Si la
+/// instalada no está en la lista (p. ej. otra versión de Minecraft) no se sabe su canal y solo se ofrecen
+/// releases. Sin esto, "Actualizar todo" metía ScalableLux 0.3.0-alpha o Sodium Extra 0.9.6-beta a quien tenía
+/// una versión estable. Las fechas de Modrinth son RFC 3339 en UTC con el mismo formato: se comparan como texto.
+pub fn newest_in_channel(list: &[Version], installed_id: &str) -> Option<Version> {
+    let max_rank = list.iter().find(|v| v.id == installed_id).map(|v| channel_rank(&v.version_type)).unwrap_or(0);
+    list.iter()
+        .filter(|v| v.primary_file().is_some() && channel_rank(&v.version_type) <= max_rank)
+        .fold(None, |best: Option<&Version>, v| match best {
             Some(b) if b.date_published >= v.date_published => Some(b),
             _ => Some(v),
         })
+        .cloned()
+}
+
+/// Estabilidad del `releaseType` de CurseForge: 1 = release (0), 2 = beta (1), 3 = alpha o desconocido (2).
+fn cf_channel_rank(release_type: u32) -> u8 {
+    match release_type {
+        1 => 0,
+        2 => 1,
+        _ => 2,
+    }
+}
+
+/// `newest_in_channel` para CurseForge: el archivo descargable más reciente que no baja de canal respecto del
+/// instalado (`installed_id` = id del archivo). Instalado desconocido: solo releases.
+pub fn pick_cf_update<'a>(files: &'a [CfFile], installed_id: &str) -> Option<&'a CfFile> {
+    let max_rank = files
+        .iter()
+        .find(|f| f.id.to_string() == installed_id)
+        .map(|f| cf_channel_rank(f.release_type))
+        .unwrap_or(0);
+    let mut best: Option<&CfFile> = None;
+    for f in files.iter().filter(|f| f.downloadable_url().is_ok() && cf_channel_rank(f.release_type) <= max_rank) {
+        match best {
+            Some(b) if f.date_published <= b.date_published => {}
+            _ => best = Some(f),
+        }
+    }
+    best
+}
+
+/// Error de una actualización que se rechaza porque el jar pide un loader más nuevo que el de la instancia.
+/// `what` es el nombre del mod o del archivo; `problem` viene de `presence::loader_requirement_problem`.
+pub(crate) fn loader_refusal(what: &str, problem: &str) -> KpError {
+    KpError::new(ErrorCode::InstanceInvalid, format!("No se actualizó {what}: {problem}."))
+}
+
+/// `LoaderPin` de una instancia, o `None` si no se conoce la versión del loader (entonces no se comprueba).
+fn pin_of<'a>(loader: &'a str, loader_version: Option<&'a str>) -> Option<LoaderPin<'a>> {
+    loader_version.map(str::trim).filter(|v| !v.is_empty()).map(|version| LoaderPin { loader, version })
 }
 
 /// Mods del manifiesto con una versión más reciente compatible con `mc_version` y `loader`.
@@ -338,7 +394,7 @@ pub async fn check_updates(
             Err(e) if e.code == ErrorCode::InvalidMetadata => continue,
             Err(e) => return Err(e),
         };
-        let Some(latest) = newest(list) else { continue };
+        let Some(latest) = newest_in_channel(&list, &m.version_id) else { continue };
         if latest.id == m.version_id {
             continue;
         }
@@ -356,7 +412,8 @@ pub async fn check_updates(
 
 /// Aplica las actualizaciones de `check_updates`. `only` = ids de proyecto a actualizar;
 /// `None` = todas. Cada mod se aplica por separado: si uno falla, se anota en `failed` y se sigue.
-/// Una cancelación detiene el proceso y devuelve el error.
+/// Una cancelación detiene el proceso y devuelve el error. No comprueba el loader de la instancia
+/// (ver `apply_updates_pinned`).
 pub async fn apply_updates(
     client: &ModrinthClient,
     dl: &Downloader,
@@ -367,6 +424,26 @@ pub async fn apply_updates(
     sink: &dyn EventSink,
     cancel: &CancelToken,
 ) -> KpResult<UpdateReport> {
+    apply_updates_pinned(client, dl, game_dir, mc_version, loader, None, only, sink, cancel).await
+}
+
+/// Como `apply_updates`, pero con la versión del loader de la instancia (`loader_version`): un jar nuevo que
+/// pide un Fabric/Quilt Loader más nuevo no se instala (queda en `failed` con el motivo, el mod anterior sigue
+/// donde estaba y el jar descargado se borra). Modrinth no publica ese requisito: solo está dentro del jar, por
+/// eso se comprueba tras descargar. Sin `loader_version` no se comprueba nada.
+#[allow(clippy::too_many_arguments)]
+pub async fn apply_updates_pinned(
+    client: &ModrinthClient,
+    dl: &Downloader,
+    game_dir: &Path,
+    mc_version: &str,
+    loader: &str,
+    loader_version: Option<&str>,
+    only: Option<&[String]>,
+    sink: &dyn EventSink,
+    cancel: &CancelToken,
+) -> KpResult<UpdateReport> {
+    let pin = pin_of(loader, loader_version);
     let available = check_updates(client, dl, game_dir, mc_version, loader).await?;
     let mut report = UpdateReport::default();
     for u in available {
@@ -376,7 +453,7 @@ pub async fn apply_updates(
             }
         }
         cancel.check()?;
-        match apply_one(dl, game_dir, &u, sink, cancel).await {
+        match apply_one(dl, game_dir, &u, pin, sink, cancel).await {
             Ok(()) => report.updated.push(u.project_id.clone()),
             Err(e) if e.code == ErrorCode::Cancelled => return Err(e),
             Err(e) => report.failed.push(UpdateFailure {
@@ -393,6 +470,7 @@ async fn apply_one(
     dl: &Downloader,
     game_dir: &Path,
     u: &UpdateAvailable,
+    pin: Option<LoaderPin<'_>>,
     sink: &dyn EventSink,
     cancel: &CancelToken,
 ) -> KpResult<()> {
@@ -433,6 +511,13 @@ async fn apply_one(
     };
     // Si falla o se cancela, el archivo anterior no se toca y el manifiesto queda igual.
     dl.fetch_one(&item, STAGE_MODS, sink, cancel).await?;
+    // El jar nuevo pide un loader más nuevo que el de la instancia: no se instala, ni se deja suelto en mods/.
+    if let Some(problem) = pin.and_then(|p| presence::jar_loader_problem(&dest, p)) {
+        if created {
+            let _ = std::fs::remove_file(&dest);
+        }
+        return Err(loader_refusal(&u.title, &problem));
+    }
 
     // Orden seguro (H1-06): jar nuevo verificado -> manifiesto -> borrar el anterior. Se vuelve a leer bajo
     // candado: el manifiesto pudo cambiar durante la descarga.
@@ -492,7 +577,7 @@ pub async fn check_cf_updates(
             Err(e) if e.code == ErrorCode::InvalidMetadata => continue,
             Err(e) => return Err(e),
         };
-        let Ok(file) = pick_primary_file(&files) else { continue };
+        let Some(file) = pick_cf_update(&files, &m.version_id) else { continue };
         if file.id.to_string() == m.version_id {
             continue;
         }
@@ -531,6 +616,23 @@ pub async fn apply_cf_updates(
     sink: &dyn EventSink,
     cancel: &CancelToken,
 ) -> KpResult<UpdateReport> {
+    apply_cf_updates_pinned(client, dl, game_dir, mc_version, loader, None, only, sink, cancel).await
+}
+
+/// Como `apply_cf_updates`, con la versión del loader de la instancia (ver `apply_updates_pinned`).
+#[allow(clippy::too_many_arguments)]
+pub async fn apply_cf_updates_pinned(
+    client: &CurseForgeClient,
+    dl: &Downloader,
+    game_dir: &Path,
+    mc_version: &str,
+    loader: &str,
+    loader_version: Option<&str>,
+    only: Option<&[String]>,
+    sink: &dyn EventSink,
+    cancel: &CancelToken,
+) -> KpResult<UpdateReport> {
+    let pin = pin_of(loader, loader_version);
     let available = check_cf_updates(client, game_dir, mc_version, loader).await?;
     let mut report = UpdateReport::default();
     for u in available {
@@ -540,7 +642,7 @@ pub async fn apply_cf_updates(
             }
         }
         cancel.check()?;
-        match apply_cf_one(dl, game_dir, &u, sink, cancel).await {
+        match apply_cf_one(dl, game_dir, &u, pin, sink, cancel).await {
             Ok(()) => report.updated.push(u.project_id.clone()),
             Err(e) if e.code == ErrorCode::Cancelled => return Err(e),
             Err(e) => report.failed.push(UpdateFailure {
@@ -557,6 +659,7 @@ async fn apply_cf_one(
     dl: &Downloader,
     game_dir: &Path,
     u: &CfUpdateAvailable,
+    pin: Option<LoaderPin<'_>>,
     sink: &dyn EventSink,
     cancel: &CancelToken,
 ) -> KpResult<()> {
@@ -583,6 +686,12 @@ async fn apply_cf_one(
         size: (u.file_length > 0).then_some(u.file_length),
     };
     dl.fetch_one(&item, STAGE_MODS, sink, cancel).await?;
+    if let Some(problem) = pin.and_then(|p| presence::jar_loader_problem(&dest, p)) {
+        if created {
+            let _ = std::fs::remove_file(&dest);
+        }
+        return Err(loader_refusal(&u.title, &problem));
+    }
     // Mismo orden seguro que `apply_one` (H1-06): jar nuevo -> manifiesto -> borrar el anterior.
     let committed = with_manifest(game_dir, |m| {
         let idx = m

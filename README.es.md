@@ -8,7 +8,7 @@ Desde la **0.3.0-beta.1**, Kindyr funciona con **Tauri 2** y un núcleo escrito 
 
 ## Estado
 
-- **Versión:** `0.3.0-beta.1` (beta).
+- **Versión:** `0.3.1-beta.1` (beta).
 - **Windows:** soportado (instalador NSIS, todavía sin firma de código).
 - **Linux:** se generan AppImage, `.deb` y `.rpm`, pero **todavía no se probaron en una máquina real**. Tratarlos como experimentales (ver [Linux](#linux)).
 

@@ -707,7 +707,9 @@ async fn plan_install_gated(
                 continue;
             }
             let required = job.required_by.is_some();
-            if let Some(found) = present_now.find(&presence::keys_modrinth(&proj.id)) {
+            // El slug también cuenta: un mod puesto desde CurseForge o a mano no tiene el id de Modrinth, pero su jar
+            // sí trae el mismo id de mod (sin esto, p. ej. Fabric Language Kotlin quedaba dos veces).
+            if let Some(found) = present_now.find(&presence::keys_modrinth_slug(&proj.id, &proj.slug)) {
                 note_present(&mut plan, found, required, &proj.id, &proj.title);
                 continue;
             }

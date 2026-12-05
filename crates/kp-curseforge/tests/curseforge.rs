@@ -404,6 +404,7 @@ async fn empty_download_url_is_treated_as_missing() {
         date_published: String::new(),
         download_count: 0,
         dependencies: vec![],
+        release_type: 1,
     };
     let e = err_of(f.downloadable_url());
     assert_eq!(e.code, ErrorCode::InvalidMetadata);

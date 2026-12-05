@@ -929,10 +929,32 @@ function syncInstanceContentSelectAll() {
   selectAll.setAttribute('aria-pressed', items.length > 0 && items.every(i => instanceContentSelected.has(i.id)) ? 'true' : 'false')
 }
 
+// Nombre para mostrar cuando no se puede consultar el proyecto: el que guardó el manifiesto al instalar el mod, o el
+// archivo. Nunca el id del proyecto (en CurseForge es un número como "1902").
+function fallbackProjectTitle(projectId) {
+  const item = instanceContentItems.find(i => i.projectId === projectId)
+  return (item && (item.title || item.baseName)) || projectId
+}
+
 async function enrichInstanceContentProjects(gen) {
-  const ids = [...new Set(instanceContentItems.map(i => i.projectId).filter(Boolean))]
+  // Los mods de CurseForge tienen un id numérico de CurseForge: Modrinth no lo conoce (o lo toma por el slug de otro
+  // proyecto). Se muestran con el nombre del manifiesto y no se consulta a Modrinth.
+  instanceContentItems.forEach(item => {
+    if (item.projectId && item.source === 'curseforge' && !instanceProjectCache.has(item.projectId)) {
+      cacheSet(instanceProjectCache, item.projectId, {
+        title: item.title || item.baseName,
+        iconUrl: '',
+        author: 'CurseForge',
+        version: item.versionNumber || ''
+      })
+    }
+  })
+  const ids = [...new Set(instanceContentItems.filter(i => i.source !== 'curseforge').map(i => i.projectId).filter(Boolean))]
     .filter(id => !instanceProjectCache.has(id)).slice(0, 40)
-  if (!ids.length) return
+  if (!ids.length) {
+    if (gen === instanceContentGen) renderInstanceContent()
+    return
+  }
   await Promise.all(ids.map(async (projectId) => {
     try {
       const res = await window.kindyrAPI.modrinth.details({ projectId })
@@ -941,17 +963,17 @@ async function enrichInstanceContentProjects(gen) {
         const d = res.details
         const author = (d.creators && d.creators[0] && d.creators[0].name) || d.author || ''
         cacheSet(instanceProjectCache, projectId, {
-          title: d.title || projectId,
+          title: d.title || fallbackProjectTitle(projectId),
           iconUrl: d.iconUrl || '',
           author,
           version: '',
           url: d.url || ('https://modrinth.com/project/' + encodeURIComponent(projectId))
         })
       } else {
-        cacheSet(instanceProjectCache, projectId, { title: projectId, iconUrl: '', author: '' })
+        cacheSet(instanceProjectCache, projectId, { title: fallbackProjectTitle(projectId), iconUrl: '', author: '' })
       }
     } catch {
-      if (gen === instanceContentGen) cacheSet(instanceProjectCache, projectId, { title: projectId, iconUrl: '', author: '' })
+      if (gen === instanceContentGen) cacheSet(instanceProjectCache, projectId, { title: fallbackProjectTitle(projectId), iconUrl: '', author: '' })
     }
   }))
   if (gen !== instanceContentGen) return
@@ -1945,7 +1967,13 @@ async function updateAllInstanceContent() {
   }
   setStatus(t('instance.updatingAll', { count: instanceUpdatesCache.size }))
   const result = await window.kindyrAPI.instances.updateAllContent({ instanceId: selectedInstance })
-  setStatus(result.ok ? t('instance.updatedAll', { count: result.updated }) : result.error)
+  // Lo que no se pudo actualizar se dice, con el motivo del primero (p. ej. un mod que pide un loader más nuevo).
+  const failedCount = Array.isArray(result.failed) ? result.failed.length : 0
+  setStatus(!result.ok
+    ? result.error
+    : failedCount
+      ? t('instance.updatedAllPartial', { count: result.updated, failed: failedCount, reason: result.reasons?.find(Boolean) || '' }).trim()
+      : t('instance.updatedAll', { count: result.updated }))
   if (result.ok) refreshInstancePanel()
 }
 

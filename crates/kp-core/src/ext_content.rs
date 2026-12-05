@@ -359,6 +359,10 @@ impl Core {
                     "enabled": enabled,
                     "uploaded": owner.is_none(),
                     "projectId": owner.map(|m| m.project_id.clone()).unwrap_or_default(),
+                    // Nombre y versión que guardó el manifiesto al instalarlo: la interfaz los usa cuando no puede
+                    // consultar el proyecto (los mods de CurseForge tienen un id numérico que Modrinth no conoce).
+                    "title": owner.map(|m| m.title.clone()).unwrap_or_default(),
+                    "versionNumber": owner.map(|m| m.version_number.clone()).unwrap_or_default(),
                     "versionId": owner.map(|m| m.version_id.clone()).unwrap_or_default(),
                     "source": owner.map(|m| m.source.clone().unwrap_or_else(|| "modrinth".to_string())).unwrap_or_default(),
                 }));
@@ -1292,12 +1296,21 @@ impl Core {
 
     /// Versiones de la última compatible de un contenido con proyecto de Modrinth para la instancia
     /// (`getContentLatestCompatible`): la de `date_published` más reciente con el loader real de la
-    /// instancia (solo mods) y su versión de Minecraft. `None` si no hay versiones compatibles.
-    async fn content_latest(&self, instance: &Instance, kind: &str, project_id: &str) -> KpResult<Option<Version>> {
+    /// instancia (solo mods) y su versión de Minecraft, sin bajar de canal respecto de la instalada
+    /// (`installed_id`; vacío = desconocida, solo releases). `None` si no hay versiones compatibles.
+    async fn content_latest(&self, instance: &Instance, kind: &str, project_id: &str, installed_id: &str) -> KpResult<Option<Version>> {
         let mc = clean_mc_version(Some(instance.mc_version.as_str()));
         let loader = if kind == "mod" { mod_loader_name(instance) } else { None };
         let list = self.modrinth.versions(&self.dl, project_id, mc.as_deref(), loader).await?;
-        Ok(newest_version(&list, None))
+        Ok(kp_content::update::newest_in_channel(&list, installed_id))
+    }
+
+    /// Loader de la instancia con su versión, para comprobar lo que pide cada jar. `None` si no es un loader de
+    /// mods o no se conoce su versión: entonces no se comprueba nada.
+    fn loader_pin(instance: &Instance) -> Option<kp_content::presence::LoaderPin<'_>> {
+        let loader = mod_loader_name(instance)?;
+        let version = instance.loader_version.as_deref().map(str::trim).filter(|v| !v.is_empty())?;
+        Some(kp_content::presence::LoaderPin { loader, version })
     }
 
     /// Contenido de la instancia (cualquier tipo con proyecto de Modrinth) que tiene una versión más
@@ -1312,10 +1325,10 @@ impl Core {
             .collect();
         let mut updates: Vec<Value> = Vec::new();
         for item in &items {
-            let Ok(Some(latest)) = self.content_latest(&instance, &str_of(item, "kind"), &str_of(item, "projectId")).await else {
+            let current = str_of(item, "versionId");
+            let Ok(Some(latest)) = self.content_latest(&instance, &str_of(item, "kind"), &str_of(item, "projectId"), &current).await else {
                 continue;
             };
-            let current = str_of(item, "versionId");
             if !current.is_empty() && latest.id == current {
                 continue;
             }
@@ -1394,7 +1407,7 @@ impl Core {
                 }
                 v
             }
-            None => match self.content_latest(&instance, kind, &project_id).await? {
+            None => match self.content_latest(&instance, kind, &project_id, &current_id).await? {
                 Some(v) if current_id.is_empty() || v.id != current_id => v,
                 _ => return Err(KpError::new(ErrorCode::InstanceInvalid, "Ya está actualizado.")),
             },
@@ -1412,7 +1425,21 @@ impl Core {
             version_id: version.id.clone(),
             version_number: if version.version_number.is_empty() { version.name.clone() } else { version.version_number.clone() },
         };
-        let updated = replace::replace_file(&self.dl, &game_dir, kind, &old_name, new, "modrinth", sink, cancel).await?;
+        // Actualizar a "la última" no instala un mod que pide un loader más nuevo que el de la instancia: el juego
+        // no arrancaría. Si el usuario eligió esa versión a mano se respeta, pero se le avisa.
+        let loader_pin = if kind == "mod" { Self::loader_pin(&instance) } else { None };
+        let updated = replace::replace_file_pinned(
+            &self.dl,
+            &game_dir,
+            kind,
+            &old_name,
+            new,
+            "modrinth",
+            if wanted.is_none() { loader_pin } else { None },
+            sink,
+            cancel,
+        )
+        .await?;
         let mut dependencies: Vec<String> = Vec::new();
         let mut warnings: Vec<String> = Vec::new();
         if kind == "mod" {
@@ -1425,6 +1452,14 @@ impl Core {
                 }
                 dependencies = deps;
                 warnings = dep_warnings;
+            }
+            if wanted.is_some() {
+                let jar = game_dir.join("mods").join(&updated.filename);
+                if let Some(problem) = loader_pin.and_then(|p| kp_content::presence::jar_loader_problem(&jar, p)) {
+                    let warning = format!("{}: {problem}. El juego puede no arrancar.", updated.filename);
+                    sink.emit(Event::Log { level: "warn".into(), message: warning.clone() });
+                    warnings.push(warning);
+                }
             }
         }
         Ok(json!({ "file": updated.filename, "version": updated.version_number, "dependencies": dependencies, "warnings": warnings }))

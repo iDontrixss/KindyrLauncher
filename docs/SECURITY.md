@@ -6,7 +6,7 @@
 
 | Version | Security support |
 |---|---|
-| Latest beta (`0.3.0-beta.x`, Tauri) | ✅ Receives fixes |
+| Latest beta (`0.3.x-beta.x`, Tauri) | ✅ Receives fixes |
 | Older (`0.2.x` and earlier, Electron; `V1.x`) | ❌ Not supported, please upgrade |
 
 ## Reporting a vulnerability
