@@ -168,10 +168,14 @@ fn listar_contenido_marca_lo_subido_a_mano_y_lo_desactivado() {
     std::fs::create_dir_all(&mods).unwrap();
     std::fs::write(mods.join("a.jar"), b"a").unwrap();
     std::fs::write(mods.join("b.jar.disabled"), b"b").unwrap();
+    std::fs::write(mods.join("cf.jar"), b"c").unwrap();
     manifiesto(
         &core,
         &id,
-        json!([{ "projectId": "proj-a", "title": "A", "versionId": "va", "versionNumber": "1", "filename": "a.jar", "sha1": "00", "requiredBy": null, "source": "modrinth" }]),
+        json!([
+            { "projectId": "proj-a", "title": "A", "versionId": "va", "versionNumber": "1", "filename": "a.jar", "sha1": "00", "requiredBy": null, "source": "modrinth" },
+            { "projectId": "1902", "title": "Mod de CurseForge", "versionId": "55", "versionNumber": "[1.20] Mod 2.0", "filename": "cf.jar", "sha1": "11", "requiredBy": null, "source": "curseforge" }
+        ]),
     );
 
     let items = core.content_list(&id).unwrap();
@@ -179,6 +183,14 @@ fn listar_contenido_marca_lo_subido_a_mano_y_lo_desactivado() {
     assert_eq!(a["uploaded"], json!(false), "tiene dueño en el manifiesto");
     assert_eq!(a["projectId"], json!("proj-a"));
     assert_eq!(a["enabled"], json!(true));
+    // El nombre y la versión del manifiesto viajan con la fila: la interfaz no puede consultar a Modrinth por el
+    // id numérico de un mod de CurseForge y, sin esto, lo mostraba como "1902".
+    let cf = items.iter().find(|v| v["file"] == "cf.jar").expect("cf.jar listado");
+    assert_eq!(cf["source"], json!("curseforge"));
+    assert_eq!(cf["projectId"], json!("1902"));
+    assert_eq!(cf["title"], json!("Mod de CurseForge"));
+    assert_eq!(cf["versionNumber"], json!("[1.20] Mod 2.0"));
+    assert_eq!(a["title"], json!("A"));
     let b = items.iter().find(|v| v["file"] == "b.jar.disabled").expect("b.jar.disabled listado");
     assert_eq!(b["uploaded"], json!(true), "sin entrada en el manifiesto: lo subió el usuario");
     assert_eq!(b["projectId"], json!(""));

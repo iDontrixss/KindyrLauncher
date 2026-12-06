@@ -54,7 +54,8 @@ pub async fn quilt_loader_versions(
     quilt_loader_versions_from(dl, cache_dir, mc_version, QUILT_META).await
 }
 
-async fn quilt_loader_versions_from(
+/// Como `quilt_loader_versions`, contra otra URL base (un espejo o un servidor de pruebas).
+pub async fn quilt_loader_versions_from(
     dl: &Downloader,
     cache_dir: &Path,
     mc_version: &str,
@@ -89,7 +90,8 @@ pub async fn install_quilt_profile(
         .await
 }
 
-async fn install_quilt_profile_from(
+/// Como `install_quilt_profile`, contra otra URL base (un espejo o un servidor de pruebas).
+pub async fn install_quilt_profile_from(
     dl: &Downloader,
     versions_dir: &Path,
     cache_dir: &Path,

@@ -546,6 +546,6 @@ async fn user_agent_propio() {
     m.client().login_with_code("c").await.unwrap();
     assert_eq!(
         m.req("/token").headers["user-agent"],
-        "KindyrLauncher/0.3.0-beta.1 (github.com/iDontrixss/KindyrLauncher)"
+        "KindyrLauncher/0.3.1-beta.1 (github.com/iDontrixss/KindyrLauncher)"
     );
 }

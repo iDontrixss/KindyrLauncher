@@ -177,6 +177,8 @@ pub struct CfFile {
     /// `datePublished` o, si falta, `fileDate` (ISO 8601). Vacío si ninguno viene.
     pub date_published: String,
     pub dependencies: Vec<CfDependency>,
+    /// `releaseType` de CurseForge: 1 = release, 2 = beta, 3 = alpha. Sin dato se toma como release.
+    pub release_type: u32,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -812,6 +814,8 @@ struct WireFile {
     date_published: Option<String>,
     #[serde(default)]
     dependencies: Option<Vec<WireDependency>>,
+    #[serde(default)]
+    release_type: Option<u32>,
 }
 
 #[derive(Deserialize)]
@@ -850,6 +854,7 @@ impl WireFile {
             sha1,
             game_versions: self.game_versions.unwrap_or_default(),
             date_published,
+            release_type: self.release_type.unwrap_or(1),
             dependencies: self
                 .dependencies
                 .unwrap_or_default()

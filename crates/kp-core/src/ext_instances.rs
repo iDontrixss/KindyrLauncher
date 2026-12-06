@@ -176,14 +176,20 @@ impl Core {
             return Ok(Vec::new());
         }
         match loader {
-            "fabric" => match kp_instance::fabric_loader_versions(&self.dl, &self.paths.meta_dir(), mc).await {
+            "fabric" => match match &self.loader_meta_base {
+                Some(base) => kp_instance::fabric_loader_versions_from(&self.dl, &self.paths.meta_dir(), mc, base).await,
+                None => kp_instance::fabric_loader_versions(&self.dl, &self.paths.meta_dir(), mc).await,
+            } {
                 Ok(list) => Ok(ascending_with_last_stable(
                     list.into_iter().map(|l| LoaderVersionInfo { version: l.version, stable: l.stable }).collect(),
                 )),
                 Err(e) if e.code == ErrorCode::InstanceInvalid => Ok(Vec::new()),
                 Err(e) => Err(e),
             },
-            "quilt" => match kp_instance::quilt_loader_versions(&self.dl, &self.paths.meta_dir(), mc).await {
+            "quilt" => match match &self.loader_meta_base {
+                Some(base) => kp_instance::quilt_loader_versions_from(&self.dl, &self.paths.meta_dir(), mc, base).await,
+                None => kp_instance::quilt_loader_versions(&self.dl, &self.paths.meta_dir(), mc).await,
+            } {
                 Ok(list) => Ok(ascending_with_last_stable(
                     list.into_iter().map(|l| LoaderVersionInfo { version: l.version, stable: l.stable }).collect(),
                 )),
