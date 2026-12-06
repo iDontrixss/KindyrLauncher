@@ -8,7 +8,7 @@ Since **0.3.0-beta.1** Kindyr runs on **Tauri 2** with a core written in **Rust*
 
 ## Status
 
-- **Version:** `0.3.0-beta.1` (beta).
+- **Version:** `0.3.1-beta.1` (beta).
 - **Windows:** supported (NSIS installer, not code-signed yet).
 - **Linux:** AppImage, `.deb` and `.rpm` are built, but **not tested on a real machine yet**. Treat them as experimental (see [Linux](#linux)).
 
