@@ -1974,25 +1974,62 @@ async function updateSingleInstanceContent(item) {
   if (result.ok) refreshInstancePanel()
 }
 
+// Revisa lo ya instalado: sube el loader si algún mod pide uno más nuevo y devuelve lo que impediría arrancar.
+// Si no se pudo revisar: { ok: false, error }.
+async function checkInstalledMods(instanceId) {
+  if (!window.kindyrAPI?.instances?.fixMods) return null
+  return window.kindyrAPI.instances.fixMods({ id: instanceId })
+}
+
+// Los choques entre mods no caben en la barra de estado: van en un aviso, con el mod y el motivo de cada uno.
+function showModsProblems(problems) {
+  const modal = ensureCompatWarnModal()
+  document.getElementById('compat-warn-title').textContent = t('instance.modsProblemsTitle')
+  const message = document.getElementById('compat-warn-message')
+  message.style.whiteSpace = 'pre-line'
+  message.textContent = [...problems.slice(0, 6), problems.length > 6 ? '…' : '', t('instance.modsProblemsHint')].filter(Boolean).join('\n\n')
+  document.getElementById('compat-warn-cancel').hidden = true
+  const ok = document.getElementById('compat-warn-confirm')
+  ok.textContent = t('instance.modsProblemsOk')
+  ok.onclick = () => closeCompatWarnModal(false)
+  modal.classList.add('active')
+}
+
 async function updateAllInstanceContent() {
+  const instanceId = selectedInstance
   if (!instanceUpdatesCache.size) {
     // Intentar chequeo fresco antes de decir que no hay nada
     await checkInstanceContentUpdates(instanceContentGen)
-    if (!instanceUpdatesCache.size) { setStatus(t('instance.noUpdates')); return }
   }
-  setStatus(t('instance.updatingAll', { count: instanceUpdatesCache.size }))
-  const result = await window.kindyrAPI.instances.updateAllContent({ instanceId: selectedInstance })
-  // Lo que no se pudo actualizar se dice, con el motivo del primero (p. ej. un mod que pide un loader más nuevo).
-  const failedCount = Array.isArray(result.failed) ? result.failed.length : 0
-  setStatus(!result.ok
-    ? result.error
-    : [
-      failedCount
-        ? t('instance.updatedAllPartial', { count: result.updated, failed: failedCount, reason: result.reasons?.find(Boolean) || '' }).trim()
-        : t('instance.updatedAll', { count: result.updated }),
-      loaderUpdateNote(result)
-    ].filter(Boolean).join(' '))
-  if (result.ok) refreshInstancePanel()
+  let result = null
+  if (instanceUpdatesCache.size) {
+    setStatus(t('instance.updatingAll', { count: instanceUpdatesCache.size }))
+    result = await window.kindyrAPI.instances.updateAllContent({ instanceId })
+    if (!result.ok) { setStatus(result.error); return }
+  }
+  // "Sin actualizaciones" no significa que el juego arranque: lo ya instalado puede pedir otro loader o chocar entre sí.
+  const check = await checkInstalledMods(instanceId)
+  const problems = check?.problems || []
+  const raised = check?.loaderUpdated
+    ? { ...check.loaderUpdated, from: result?.loaderUpdated?.from || check.loaderUpdated.from }
+    : result?.loaderUpdated
+  const notes = []
+  if (result) {
+    // Lo que no se pudo actualizar se dice, con el motivo del primero (p. ej. un mod que pide un loader más nuevo).
+    const failedCount = Array.isArray(result.failed) ? result.failed.length : 0
+    notes.push(failedCount
+      ? t('instance.updatedAllPartial', { count: result.updated, failed: failedCount, reason: result.reasons?.find(Boolean) || '' }).trim()
+      : t('instance.updatedAll', { count: result.updated }))
+  } else if (!raised && !problems.length && check?.ok !== false) {
+    notes.push(t('instance.noUpdates'))
+  }
+  // Sin revisión no se asegura que todo esté bien: se dice por qué falló.
+  if (check?.ok === false) notes.push(check.error)
+  notes.push(loaderUpdateNote({ loaderUpdated: raised, heldBack: result?.heldBack }))
+  if (problems.length) notes.push(t('instance.modsProblems', { count: problems.length }))
+  setStatus(notes.filter(Boolean).join(' '))
+  if (problems.length) showModsProblems(problems)
+  if ((result || raised) && selectedInstance === instanceId) refreshInstancePanel()
 }
 
 // ===== Modal "Update version" (⬇ y ⇄ abren el mismo) =====
@@ -3760,14 +3797,18 @@ async function isettingsRepair() {
   const btn = document.getElementById('isettings-repair-btn')
   if (btn) btn.disabled = true
   try {
+    // Reinstalar el mismo perfil no arregla un mod que pide un loader más nuevo: eso se revisa antes.
+    const check = await checkInstalledMods(instance.id)
     const result = await window.kindyrAPI.instances.repair({ id: instance.id })
     if (!result.ok) {
       isettingsNote('install', result.error)
       return
     }
     syncIsettingsInstance(result.instance)
-    isettingsNote('install', t('instance.settings.repaired'))
-    setStatus(t('instance.settings.repaired'))
+    const note = [t('instance.settings.repaired'), loaderUpdateNote(check || {})].filter(Boolean).join(' ')
+    isettingsNote('install', note)
+    setStatus(note)
+    if (check?.problems?.length) showModsProblems(check.problems)
   } finally {
     if (btn) btn.disabled = false
   }

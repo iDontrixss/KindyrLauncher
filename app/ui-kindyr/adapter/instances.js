@@ -206,6 +206,12 @@
       return call('k_instance_repair', { id: String(p.id || '') })
     },
 
+    // { ok, loaderUpdated?, problems: [] }: revisa lo ya instalado y sube el loader si un mod lo pide.
+    fixMods: function (payload) {
+      var p = payload || {}
+      return call('k_instance_fix_mods', { id: String(p.id || '') })
+    },
+
     unlinkModpack: function (payload) {
       var p = payload || {}
       return call('k_instance_unlink_modpack', { id: String(p.id || '') })

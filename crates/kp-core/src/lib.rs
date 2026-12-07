@@ -27,6 +27,7 @@ mod ext_accounts;
 pub mod ext_instances;
 pub mod ext_external;
 mod ext_content;
+pub use ext_content::ModsCheck;
 
 pub use kp_auth;
 pub use kp_content;

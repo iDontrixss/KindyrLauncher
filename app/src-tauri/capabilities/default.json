@@ -88,6 +88,7 @@
     "allow-k-instance-set-launch-opts",
     "allow-k-instance-change-version",
     "allow-k-instance-repair",
+    "allow-k-instance-fix-mods",
     "allow-k-instance-unlink-modpack",
     "allow-k-instance-prepare",
     "allow-k-prepare-status",

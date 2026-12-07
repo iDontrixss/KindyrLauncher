@@ -54,7 +54,7 @@ fn main() {
         "k_instances_list", "k_versions_list", "k_loader_versions", "k_data_root",
         "k_instance_create", "k_instance_rename", "k_instance_duplicate", "k_instance_remove",
         "k_instance_set_icon", "k_instance_icon_bytes", "k_icon_preview_bytes", "k_instance_set_channel", "k_instance_set_launch_opts", "k_instance_change_version",
-        "k_instance_repair", "k_instance_unlink_modpack", "k_instance_prepare", "k_prepare_status",
+        "k_instance_repair", "k_instance_fix_mods", "k_instance_unlink_modpack", "k_instance_prepare", "k_prepare_status",
         "k_launcher_launch", "k_launcher_kill", "k_launcher_status", "k_instance_open_folder",
         "k_instance_open_target", "k_instance_read_console", "k_instance_read_minecraft_log", "k_instance_details",
         "k_orphan_status", "k_orphan_kill", "k_external_detect", "k_external_list",
