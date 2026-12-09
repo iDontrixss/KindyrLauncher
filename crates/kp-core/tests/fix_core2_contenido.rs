@@ -117,6 +117,7 @@ async fn importar_carpeta_externa_copia_los_mods() {
         loader: "vanilla".into(),
         loader_version: None,
         selection: ImportSelection::default(),
+        icon: None,
     };
     let eventos = std::sync::atomic::AtomicUsize::new(0);
     let progreso = |_p: ExternalProgress| {

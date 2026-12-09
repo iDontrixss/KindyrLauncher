@@ -2884,7 +2884,8 @@ async function runExternalImports() {
           name: item.name,
           minecraftVersion: item.minecraftVersion,
           loader: item.loader,
-          loaderVersion: item.loaderVersion
+          loaderVersion: item.loaderVersion,
+          icon: item.icon || null
         })
       } catch (error) {
         finishPrepareToast('external-import', 'error')

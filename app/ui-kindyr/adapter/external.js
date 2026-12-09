@@ -70,7 +70,9 @@
           minecraftVersion: String(p.minecraftVersion || ''),
           loader: String(p.loader || ''),
           loaderVersion: p.loaderVersion == null ? null : String(p.loaderVersion),
-          selection: p.selection || null
+          selection: p.selection || null,
+          // Icono que ofreció el listado ({ file } o { dataUri }); el núcleo lo valida.
+          icon: p.icon || null
         }
       }).then(
         function (r) { return r },

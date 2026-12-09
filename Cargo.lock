@@ -909,6 +909,7 @@ dependencies = [
 name = "kp-core"
 version = "0.0.1"
 dependencies = [
+ "base64",
  "hex",
  "kp-auth",
  "kp-content",

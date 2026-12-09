@@ -213,6 +213,13 @@ pub fn is_allowed_download_url(url: &str) -> bool {
     check_url(url, &Policy::default()).is_some()
 }
 
+/// ¿Es `url` https, sin credenciales ni puerto, y de uno de `hosts`? Misma comprobación que las descargas de un
+/// modpack, para lo que no entra en la especificación (por ejemplo, el icono de un proyecto de Modrinth o CurseForge).
+pub fn is_https_url_on_hosts(url: &str, hosts: &[&str]) -> bool {
+    let policy = Policy { hosts: hosts.iter().map(|h| h.to_string()).collect(), https_only: true, limits: Limits::default() };
+    check_url(url, &policy).is_some()
+}
+
 fn dep<'a>(deps: &'a BTreeMap<String, String>, key: &str) -> Option<&'a str> {
     deps.get(key).map(|v| v.trim()).filter(|v| !v.is_empty())
 }

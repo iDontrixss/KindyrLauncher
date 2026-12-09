@@ -15,6 +15,10 @@
 //! - Forge y NeoForge se instalan en `kp-core` (`ext_external.rs`), no aquí.
 //! - La instancia importada guarda `source: "external:<launcher>"` (igual que el `instance.json` original).
 //! - Memoria: la del launcher de origen si la guarda (Prism), o el `maxRamMb` global; 4096 por defecto.
+//! - Icono: cada lector ofrece la imagen que el launcher de origen tiene para la instancia (`ExternalEntry::icon`):
+//!   Prism (`iconKey` + carpeta `icons/`), CurseForge (`profileImagePath`), Modrinth App (`instances.icon_path`) y el
+//!   oficial (`icon` como `data:` URI). SKLauncher no guarda ninguno. Los iconos que trae el propio launcher (el
+//!   `grass` de Prism, el `Dirt` del oficial) no son archivos del usuario y no se ofrecen.
 
 use std::collections::HashMap;
 use std::fs;
@@ -24,7 +28,7 @@ use std::time::Duration;
 
 use kp_types::{CancelToken, ErrorCode, KpError, KpResult};
 use rusqlite::{types::ValueRef, Connection, OpenFlags, Row};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 
 use crate::instance::{derive_store_id, now_ms};
@@ -44,6 +48,12 @@ pub const DEFAULT_IMPORT_MEMORY_MB: u32 = 4096;
 const DB_COPY_PREFIX: &str = "kindyr-modrinth-db-";
 /// Edad a partir de la cual una copia de app.db se considera huérfana y se borra al listar.
 const DB_COPY_MAX_AGE: Duration = Duration::from_secs(60 * 60);
+/// Tope de un icono de archivo (el mismo que admite `instance_set_icon` del núcleo).
+pub const MAX_ICON_BYTES: u64 = 5 * 1024 * 1024;
+/// Extensiones de imagen que admite el icono de una instancia.
+const ICON_EXTS: [&str; 5] = ["png", "jpg", "jpeg", "webp", "gif"];
+/// Tope del texto de un icono `data:` leído de un JSON (unos 750 KB de imagen): el listado viaja entero a la interfaz.
+const MAX_ICON_DATA_CHARS: usize = 1024 * 1024;
 const MAX_NAME_CHARS: usize = 64;
 const SHARED_NOTE: &str = "Comparte la carpeta .minecraft con otros perfiles.";
 
@@ -68,6 +78,17 @@ pub struct LauncherInfo {
     pub roots: Vec<DetectedRoot>,
 }
 
+/// Imagen que el launcher de origen tiene para una instancia. Va a la interfaz como `{ "file": ruta }` o
+/// `{ "dataUri": "data:image/..." }` y vuelve igual en la petición de importar.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum ExternalIcon {
+    /// Ruta absoluta de un archivo de imagen del launcher de origen (ya comprobado: archivo real, imagen, hasta 5 MiB).
+    File(String),
+    /// Imagen incrustada en el JSON del launcher (el oficial guarda así los iconos personalizados).
+    DataUri(String),
+}
+
 /// Una instancia de otro launcher, con la forma que espera el renderer original.
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -84,6 +105,9 @@ pub struct ExternalEntry {
     pub reason: Option<String>,
     pub shared: bool,
     pub meta: Value,
+    /// Icono de la instancia en el launcher de origen, si tiene uno que se pueda importar.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub icon: Option<ExternalIcon>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -383,6 +407,35 @@ fn first_text(values: &[Option<&Value>]) -> Option<String> {
     values.iter().find_map(|v| text_of(*v))
 }
 
+// ---------------------------------------------------------------- iconos de origen
+
+/// Icono de archivo del origen: archivo real (ni enlace ni carpeta), en un disco local, de imagen según su extensión
+/// y de hasta 5 MiB. La cabecera de la imagen se comprueba cuando el núcleo la aplica a la instancia nueva.
+fn icon_file(path: &Path) -> Option<ExternalIcon> {
+    let text = path.to_string_lossy();
+    if !path.is_absolute() || text.starts_with("\\\\") || text.starts_with("//") {
+        return None;
+    }
+    let ext = path.extension()?.to_str()?.to_ascii_lowercase();
+    if !ICON_EXTS.contains(&ext.as_str()) {
+        return None;
+    }
+    let meta = fs::symlink_metadata(path).ok()?;
+    (meta.is_file() && meta.len() > 0 && meta.len() <= MAX_ICON_BYTES).then(|| ExternalIcon::File(text.into_owned()))
+}
+
+/// Imagen incrustada (`data:image/<tipo>;base64,<datos>`) en un JSON del launcher de origen: solo PNG, JPEG, WebP o
+/// GIF y de texto acotado. Cualquier otra cosa (un nombre de icono como `Dirt`, otro tipo MIME) no es una imagen.
+fn icon_data_uri(raw: &str) -> Option<ExternalIcon> {
+    let raw = raw.trim();
+    if raw.len() > MAX_ICON_DATA_CHARS {
+        return None;
+    }
+    let (kind, data) = raw.strip_prefix("data:image/")?.split_once(";base64,")?;
+    let known = matches!(kind.to_ascii_lowercase().as_str(), "png" | "jpeg" | "jpg" | "webp" | "gif");
+    (known && !data.is_empty()).then(|| ExternalIcon::DataUri(raw.to_string()))
+}
+
 // ---------------------------------------------------------------- raíces por launcher
 
 pub fn label(launcher: &str) -> Option<&'static str> {
@@ -548,6 +601,7 @@ fn build_entry_sized(
         reason: None,
         shared,
         meta,
+        icon: None,
     };
     let Some(mc) = parts.mc.clone() else {
         e.loader = parts.loader;
@@ -611,9 +665,19 @@ const PRISM_LOADER_UIDS: [(&str, &str); 4] = [
 
 /// `InstanceDir` de prismlauncher.cfg, si está definido.
 fn prism_override(cfg: Option<&str>, root: &Path) -> Option<PathBuf> {
+    cfg_path(cfg, "InstanceDir", root)
+}
+
+/// Carpeta de iconos de Prism: `IconsDir` de prismlauncher.cfg, si está definido, o `icons/` en la raíz.
+fn prism_icons_dir(cfg: Option<&str>, root: &Path) -> PathBuf {
+    cfg_path(cfg, "IconsDir", root).unwrap_or_else(|| root.join("icons"))
+}
+
+/// Ruta que prismlauncher.cfg guarda en `key` (relativa a la raíz de Prism, o absoluta), si está definida.
+fn cfg_path(cfg: Option<&str>, key: &str, root: &Path) -> Option<PathBuf> {
     let text = cfg?;
     let line = text.lines().map(str::trim).find(|l| {
-        l.strip_prefix("InstanceDir").map(|r| r.trim_start().starts_with('=')).unwrap_or(false)
+        l.strip_prefix(key).map(|r| r.trim_start().starts_with('=')).unwrap_or(false)
     })?;
     let raw = line.split_once('=')?.1.trim();
     let raw = raw.strip_prefix('"').unwrap_or(raw);
@@ -683,7 +747,18 @@ fn prism_game_dir(instance: &Path) -> (PathBuf, bool) {
     (instance.to_path_buf(), true)
 }
 
-fn prism_entry(instance: &Path, dir_name: &str) -> ExternalEntry {
+/// Icono personalizado de una instancia de Prism: `iconKey` es el nombre, sin extensión, de un archivo de `icons/`.
+/// Los iconos que trae el propio Prism (`grass`, `bee`...) no están en esa carpeta y no se ofrecen.
+fn prism_icon(cfg: &HashMap<String, String>, icons_dir: &Path) -> Option<ExternalIcon> {
+    let key = cfg.get("iconKey")?.trim();
+    // Solo un nombre de archivo: `instance.cfg` lo puede editar cualquiera y la clave no debe salir de `icons/`.
+    if key.is_empty() || key == "." || key == ".." || key.contains(['/', '\\', ':', '\0']) {
+        return None;
+    }
+    ICON_EXTS.iter().find_map(|ext| icon_file(&icons_dir.join(format!("{key}.{ext}"))))
+}
+
+fn prism_entry(instance: &Path, dir_name: &str, icons_dir: &Path) -> ExternalEntry {
     let cfg = parse_ini(read_text(&instance.join("instance.cfg"), MAX_TEXT_BYTES).as_deref());
     let pack = prism_pack(read_json(&instance.join("mmc-pack.json")));
     let cfg_name = cfg.get("name").or_else(|| cfg.get("Name")).filter(|s| !s.is_empty()).cloned();
@@ -691,9 +766,12 @@ fn prism_entry(instance: &Path, dir_name: &str) -> ExternalEntry {
     let has_meta = cfg_name.is_some() || pack.mc.is_some() || pack.loader.is_some();
     let (game_dir, fallback) = prism_game_dir(instance);
     let meta = json!({ "source": "prism", "dir": instance.to_string_lossy(), "gameDirFallback": fallback });
+    let icon = prism_icon(&cfg, icons_dir);
     if !has_meta {
         let msgs = no_meta_msgs("Sin metadatos legibles (instance.cfg / mmc-pack.json ausentes).");
-        return build_entry(dir_name, name, &game_dir, Parts::default(), false, &msgs, meta);
+        let mut e = build_entry(dir_name, name, &game_dir, Parts::default(), false, &msgs, meta);
+        e.icon = icon;
+        return e;
     }
     let msgs = Msgs {
         no_mc: "Versión de Minecraft indeterminada en mmc-pack.json.".into(),
@@ -701,7 +779,9 @@ fn prism_entry(instance: &Path, dir_name: &str) -> ExternalEntry {
         no_version: "Loader conocido pero sin versión en mmc-pack.json.".into(),
     };
     let parts = Parts { mc: pack.mc, loader: pack.loader, lv: pack.lv };
-    build_entry(dir_name, name, &game_dir, parts, false, &msgs, meta)
+    let mut e = build_entry(dir_name, name, &game_dir, parts, false, &msgs, meta);
+    e.icon = icon;
+    e
 }
 
 fn prism_list(root: &Path) -> ExternalListing {
@@ -713,11 +793,12 @@ fn prism_list(root: &Path) -> ExternalListing {
     if !is_dir(&instances_dir) {
         return fail_listing(root, format!("Carpeta de instancias no encontrada: {}", instances_dir.display()));
     }
+    let icons_dir = prism_icons_dir(cfg.as_deref(), root);
     // Las carpetas ocultas (`.tmp/<id>/` de creaciones a medias) no se listan.
     let instances = subdirs(&instances_dir)
         .into_iter()
         .filter(|n| !n.starts_with('.'))
-        .map(|n| prism_entry(&instances_dir.join(&n), &n))
+        .map(|n| prism_entry(&instances_dir.join(&n), &n, &icons_dir))
         .collect();
     ok_listing(root, instances)
 }
@@ -728,13 +809,16 @@ fn prism_list(root: &Path) -> ExternalListing {
 struct CfMeta {
     name: Option<String>,
     parts: Parts,
+    /// `profileImagePath`: imagen que el usuario eligió para la instancia en la app de CurseForge.
+    icon: Option<String>,
 }
 
 fn parse_minecraft_instance(json: Option<&Value>) -> CfMeta {
     let Some(j) = json.filter(|v| v.is_object()) else {
-        return CfMeta { name: None, parts: Parts::default() };
+        return CfMeta { name: None, parts: Parts::default(), icon: None };
     };
     let name = first_text(&[j.get("name"), j.get("instanceName"), j.get("title")]);
+    let icon = text_of(j.get("profileImagePath"));
     let base_mod = j.get("baseModLoader");
     let version_raw = first_text(&[
         j.get("gameVersion"),
@@ -748,6 +832,7 @@ fn parse_minecraft_instance(json: Option<&Value>) -> CfMeta {
         return CfMeta {
             name,
             parts: Parts { mc, loader: Some("vanilla".into()), lv: Some(String::new()) },
+            icon,
         };
     }
     let loader_raw = first_text(&[
@@ -771,7 +856,21 @@ fn parse_minecraft_instance(json: Option<&Value>) -> CfMeta {
             loader: loader_raw.as_deref().and_then(normalize_loader).map(str::to_string),
             lv: lv_raw,
         },
+        icon,
     }
+}
+
+/// Imagen de la instancia de CurseForge: `profileImagePath` es una ruta absoluta o relativa a la carpeta de la
+/// instancia (nunca con `..`).
+fn cf_icon(dir: &Path, raw: &str) -> Option<ExternalIcon> {
+    let path = PathBuf::from(raw.trim());
+    if path.is_absolute() {
+        return icon_file(&path);
+    }
+    if path.components().any(|c| !matches!(c, std::path::Component::Normal(_) | std::path::Component::CurDir)) {
+        return None;
+    }
+    icon_file(&dir.join(path))
 }
 
 /// Versión embebida al final del nombre del loader (p. ej. `forge-47.4.16`). Solo si el prefijo es un
@@ -806,7 +905,9 @@ fn cf_entry(root: &Path, dir_name: &str) -> ExternalEntry {
     }
     let parsed = parse_minecraft_instance(read_json(&meta_path).as_ref());
     let name = parsed.name.unwrap_or_else(|| dir_name.to_string());
-    build_entry(dir_name, name, &dir, parsed.parts, false, &msgs, meta)
+    let mut e = build_entry(dir_name, name, &dir, parsed.parts, false, &msgs, meta);
+    e.icon = parsed.icon.as_deref().and_then(|raw| cf_icon(&dir, raw));
+    e
 }
 
 fn curseforge_list(root: &Path) -> ExternalListing {
@@ -819,11 +920,13 @@ fn curseforge_list(root: &Path) -> ExternalListing {
 
 // ---- Modrinth App
 
-/// Filas de `instances` de app.db (`id`, `name`, `path`), ya como texto.
+/// Filas de `instances` de app.db (`id`, `name`, `path`, `icon_path`), ya como texto.
 struct DbInstance {
     id: String,
     name: String,
     path: String,
+    /// Ruta de la imagen en la caché de iconos de la app; vacía si no hay (o si la app es antigua y no tiene la columna).
+    icon_path: String,
 }
 
 /// Filas de `instance_content_sets` de app.db (versión de MC, loader y versión del loader).
@@ -900,7 +1003,25 @@ fn query_app_db(conn: &Connection) -> rusqlite::Result<ModrinthDb> {
         let mut st = conn.prepare("SELECT id, name, path FROM instances")?;
         let mut rows = st.query([])?;
         while let Some(row) = rows.next()? {
-            instances.push(DbInstance { id: col(row, 0), name: col(row, 1), path: col(row, 2) });
+            instances.push(DbInstance { id: col(row, 0), name: col(row, 1), path: col(row, 2), icon_path: String::new() });
+        }
+    }
+    // `icon_path` no existe en las versiones antiguas de la app: se pide aparte y, si falla, solo faltan los iconos
+    // (el listado no puede romperse por eso).
+    let icon_paths: HashMap<String, String> = conn
+        .prepare("SELECT id, icon_path FROM instances")
+        .and_then(|mut st| {
+            let mut rows = st.query([])?;
+            let mut map = HashMap::new();
+            while let Some(row) = rows.next()? {
+                map.insert(col(row, 0), col(row, 1));
+            }
+            Ok(map)
+        })
+        .unwrap_or_default();
+    for instance in &mut instances {
+        if let Some(icon_path) = icon_paths.get(&instance.id) {
+            instance.icon_path = icon_path.clone();
         }
     }
     let mut sets = Vec::new();
@@ -1033,7 +1154,10 @@ fn modrinth_entry(row: &DbInstance, sets: &[DbContentSet], profiles_dir: &Path) 
         loader: set.and_then(|s| normalize_loader(&s.loader)).map(str::to_string),
         lv: set.map(|s| s.loader_version.clone()).filter(|v| !v.is_empty()),
     };
-    build_entry(&key, name, &game_dir, parts, false, &msgs, meta)
+    let mut e = build_entry(&key, name, &game_dir, parts, false, &msgs, meta);
+    let icon_path = row.icon_path.trim();
+    e.icon = if icon_path.is_empty() { None } else { icon_file(Path::new(icon_path)) };
+    e
 }
 
 /// Lista los perfiles de Modrinth App: metadatos de `app.db` y carpetas en `profiles/`.
@@ -1295,9 +1419,12 @@ fn official_list(root: &Path) -> ExternalListing {
                 no_version: "Loader conocido pero sin versión en launcher_profiles.json.".into(),
             };
             let parts = Parts { mc, loader: loader.map(str::to_string), lv };
-            build_entry_sized(profile_id, name, &game_dir, parts, shared, &msgs, meta, &mut |dir| {
+            let mut e = build_entry_sized(profile_id, name, &game_dir, parts, shared, &msgs, meta, &mut |dir| {
                 *sizes.entry(dir.to_path_buf()).or_insert_with(|| walk_size(dir, true, Some(MAX_WALK_ENTRIES)))
-            })
+            });
+            // Un icono personalizado es una imagen `data:`; los que trae el launcher (`Dirt`, `Grass`) son solo nombres.
+            e.icon = profile.get("icon").and_then(Value::as_str).and_then(icon_data_uri);
+            e
         })
         .collect();
     ok_listing(root, instances)

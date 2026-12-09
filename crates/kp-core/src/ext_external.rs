@@ -4,7 +4,7 @@
 
 use std::path::{Path, PathBuf};
 
-use kp_instance::external::{self, ExternalListing, ExternalProgress, ImportSelection, ImportSpec, LauncherInfo, LAUNCHER_IDS};
+use kp_instance::external::{self, ExternalIcon, ExternalListing, ExternalProgress, ImportSelection, ImportSpec, LauncherInfo, LAUNCHER_IDS};
 use kp_instance::Loader;
 use kp_types::{CancelToken, ErrorCode, KpError, KpResult, NullSink};
 use serde::Serialize;
@@ -26,6 +26,8 @@ pub struct ExternalImportRequest {
     pub loader: String,
     pub loader_version: Option<String>,
     pub selection: ImportSelection,
+    /// Icono que el listado ofreció para la instancia (`ExternalEntry::icon`). La interfaz lo devuelve tal cual.
+    pub icon: Option<ExternalIcon>,
 }
 
 /// Resultado de una importación correcta (forma de `copyExternalInstance`).
@@ -213,13 +215,21 @@ impl Core {
             .await
             .map_err(|e| KpError::new(ErrorCode::Unknown, "La importación se interrumpió.").with_detail(e.to_string()))??;
         let dir = self.instances.instance_path(&done.instance.id)?;
+        // La foto de la instancia en el launcher de origen. Es opcional: si no se puede, la importación vale igual y el
+        // motivo se anota con lo demás que no se copió.
+        let mut skipped = done.skipped.clone();
+        if let Some(icon) = &req.icon {
+            if let Err(reason) = self.apply_external_icon(&done.instance.id, icon) {
+                skipped.push(format!("Icono no importado: {reason}"));
+            }
+        }
         Ok(ExternalImported {
             instance_id: done.instance.id.clone(),
             name: done.instance.name.clone(),
             dest_dir: dir.to_string_lossy().into_owned(),
             minecraft_root: dir.join("minecraft").to_string_lossy().into_owned(),
             copied_bytes: done.copied_bytes,
-            skipped: done.skipped.clone(),
+            skipped,
         })
     }
 }

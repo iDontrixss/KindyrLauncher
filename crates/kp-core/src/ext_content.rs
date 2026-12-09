@@ -207,7 +207,7 @@ fn edit_manifest(game_dir: &Path, edit: impl FnOnce(&mut Vec<Value>)) -> KpResul
 }
 
 /// Codifica un componente de URL (RFC 3986: se dejan sin codificar los no reservados).
-fn encode_component(value: &str) -> String {
+pub(crate) fn encode_component(value: &str) -> String {
     let mut out = String::with_capacity(value.len());
     for b in value.bytes() {
         match b {
@@ -230,7 +230,7 @@ fn with_query(base: &str, path: &str, params: &[(&str, String)]) -> String {
     url
 }
 
-fn str_of(v: &Value, key: &str) -> String {
+pub(crate) fn str_of(v: &Value, key: &str) -> String {
     v[key].as_str().unwrap_or_default().to_string()
 }
 
@@ -498,7 +498,7 @@ impl Core {
     // ------------------------------------------------------------------ Modrinth (lecturas)
 
     /// GET JSON contra la API v2 de Modrinth; la respuesta se devuelve tal cual.
-    async fn modrinth_raw(&self, path: &str, params: &[(&str, String)]) -> KpResult<Value> {
+    pub(crate) async fn modrinth_raw(&self, path: &str, params: &[(&str, String)]) -> KpResult<Value> {
         let url = with_query(kp_modrinth::DEFAULT_BASE_URL, path, params);
         self.dl.fetch_json::<Value>(&url, None).await
     }

@@ -273,6 +273,7 @@ fn peticion(launcher: &str, game_dir: &Path, nombre: &str, mc: &str, loader: &st
         loader: loader.into(),
         loader_version: None,
         selection: ImportSelection::default(),
+        icon: None,
     }
 }
 
