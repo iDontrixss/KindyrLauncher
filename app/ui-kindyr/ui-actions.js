@@ -35,7 +35,7 @@ const UI_ACTIONS = new Set([
   'addOfflineAccount', 'applySkin', 'backToImportMenu', 'browseInstallLocalPath',
   'browseInstallModpackPath', 'browseJavaPath', 'bulkDeleteInstanceContent',
   'bulkToggleInstanceContent', 'cancelExternalImports', 'changeDiscoverLimit',
-  'changeDiscoverPage', 'checkForUpdatesManual', 'chooseExternalLauncher', 'clearBackgroundImage',
+  'changeDiscoverPage', 'checkForUpdatesManual', 'chooseExternalLauncher', 'reportContent', 'clearBackgroundImage',
   'clearInstanceConsoleView', 'closeAccountManager', 'closeCompatWarnModal', 'closeConfirmModal', 'confirmModalOk',
   'closeCreateInstanceModal', 'closeImportModpackMenu', 'closeInstallModal',
   'closeInstanceContentVersions', 'closeInstanceSettings', 'closeProjectDetails', 'closeTwinModal',

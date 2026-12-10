@@ -290,6 +290,24 @@ async fn account_login(app: AppHandle, state: State<'_, AppState>) -> Result<Pub
     state.core.accounts.finish_login(&code).await
 }
 
+// ---------- Microsoft Store ----------
+// La Store actualiza sus paquetes: un actualizador propio instalaría una segunda copia fuera del paquete.
+#[cfg(all(feature = "store", feature = "updater"))]
+compile_error!("El build de Microsoft Store no lleva actualizador: usa --no-default-features --features store.");
+
+/// Carpeta de datos del build de la Store, dentro del perfil del usuario. No puede ir en AppData: MSIX redirige lo
+/// que se crea allí a una carpeta privada del paquete, que el Explorador y otros programas no ven en esa ruta.
+const STORE_DATA_DIR_NAME: &str = ".kindyrlauncher";
+
+/// Raíz de datos por defecto (sin `PROTO_ROOT`).
+fn raiz_por_defecto(app: &AppHandle) -> tauri::Result<PathBuf> {
+    if cfg!(feature = "store") {
+        Ok(app.path().home_dir()?.join(STORE_DATA_DIR_NAME))
+    } else {
+        app.path().app_data_dir()
+    }
+}
+
 // ---------- Actualizaciones ----------
 // Patrón: comprobar -> descargar y dejar pendiente -> instalar al salir. La app nunca se reinicia sola.
 // Solo existe en builds con la feature `updater` (las de release); así un build de desarrollo o un paquete
@@ -481,10 +499,10 @@ fn iniciar(app: &mut tauri::App) -> Result<(), String> {
         let exe = std::env::current_exe().map(|p| p.display().to_string()).unwrap_or_default();
         legacy_log(&handle, &format!("arranque; exe={exe}; instances.json heredado: {inherited}"));
     }
-    // Raíz de datos: PROTO_ROOT o la carpeta de datos de la aplicación.
+    // Raíz de datos: PROTO_ROOT o la carpeta por defecto del tipo de build.
     let root = match std::env::var("PROTO_ROOT") {
         Ok(p) => PathBuf::from(p),
-        Err(_) => app.path().app_data_dir().map_err(|e| format!("No se pudo localizar la carpeta de datos de la aplicación:\n{e}"))?,
+        Err(_) => raiz_por_defecto(app.handle()).map_err(|e| format!("No se pudo localizar la carpeta de datos de la aplicación:\n{e}"))?,
     };
     // Candado de la raíz: otro proceso con distinto identificador o ruta no debe escribir los mismos datos.
     // Sin candado no se debe tocar ningún dato.
@@ -603,8 +621,12 @@ fn crear_ventana_principal(app: &tauri::App) -> Result<(), String> {
         .find(|w| w.label == "main")
         .cloned()
         .ok_or_else(|| "Falta la ventana principal en tauri.conf.json.".to_string())?;
-    tauri::WebviewWindowBuilder::from_config(app.handle(), &config)
-        .map_err(|e| format!("No se pudo preparar la ventana principal:\n{e}"))?
+    let ventana = tauri::WebviewWindowBuilder::from_config(app.handle(), &config)
+        .map_err(|e| format!("No se pudo preparar la ventana principal:\n{e}"))?;
+    // La interfaz oculta lo que no existe en la Store (actualizador propio y selector de GPU).
+    #[cfg(feature = "store")]
+    let ventana = ventana.initialization_script("window.__KINDYR_STORE__ = true;");
+    ventana
         .on_navigation(|url| {
             if es_url_de_la_app(url) {
                 return true;

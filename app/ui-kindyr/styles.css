@@ -6574,3 +6574,8 @@ body.onboarding-open .window-controls { display: none; }
 @media (max-width: 640px), (max-height: 720px) {
   .onboarding-screen::after { bottom: -42px; right: -118px; }
 }
+
+/* Build de Microsoft Store (adapter/base.js pone la clase) */
+.store-only { display: none; }
+.store-build .store-only { display: block; }
+.store-build .no-store { display: none !important; }

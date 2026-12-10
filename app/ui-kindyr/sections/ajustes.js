@@ -729,6 +729,11 @@ function compareVersions(a, b) {
   return x.pre > y.pre ? 1 : -1
 }
 
+// Solo visible en el build de Microsoft Store (política de contenido de terceros).
+function reportContent() {
+  openExternalUrl('https://github.com/iDontrixss/KindyrLauncher/issues/new')
+}
+
 async function checkForUpdatesManual() {
   const status = document.getElementById('update-status')
   if (status) { status.style.display = 'block'; status.textContent = 'Buscando actualizaciones...'; status.style.color = '#aacdff' }
