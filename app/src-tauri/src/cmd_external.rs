@@ -10,7 +10,7 @@ use std::sync::{Mutex, MutexGuard};
 use std::time::{Duration, Instant};
 
 use kp_core::ext_external::ExternalImportRequest;
-use kp_core::kp_instance::external::{valid_dir, ExternalProgress, ImportSelection, LauncherInfo};
+use kp_core::kp_instance::external::{valid_dir, ExternalIcon, ExternalProgress, ImportSelection, LauncherInfo};
 use kp_core::kp_types::{CancelToken, ErrorCode};
 use serde::Deserialize;
 use serde_json::{json, Value};
@@ -40,6 +40,18 @@ pub struct ImportPayload {
     loader: String,
     loader_version: Option<String>,
     selection: Option<Value>,
+    /// Icono que ofreció el listado (`{ file }` o `{ dataUri }`), devuelto tal cual.
+    icon: Option<Value>,
+}
+
+/// Icono que la interfaz devuelve tal como lo ofreció el listado. Una ruta debe ser local y absoluta, como `game_dir`
+/// (el núcleo vuelve a comprobarla y a mirar la cabecera de la imagen). Lo que no se entienda se ignora: un icono
+/// nunca impide importar.
+fn parse_icon(raw: Option<Value>) -> Option<ExternalIcon> {
+    match serde_json::from_value::<ExternalIcon>(raw?).ok()? {
+        ExternalIcon::File(path) => local_abs_path(&path).ok().map(|p| ExternalIcon::File(p.to_string_lossy().into_owned())),
+        data @ ExternalIcon::DataUri(_) => Some(data),
+    }
 }
 
 #[derive(Deserialize, Default)]
@@ -163,6 +175,7 @@ pub(crate) async fn k_external_import(app: AppHandle, state: State<'_, AppState>
         loader: payload.loader,
         loader_version: payload.loader_version,
         selection: ImportSelection::from_json(payload.selection.as_ref()),
+        icon: parse_icon(payload.icon),
     };
     let emitter = app.clone();
     let import_id = id.clone();
@@ -267,6 +280,24 @@ mod tests {
         assert!(!t.allow(&progress("copying", 2, 100)));
         std::thread::sleep(Duration::from_millis(60));
         assert!(t.allow(&progress("copying", 3, 100)));
+    }
+
+    #[test]
+    fn el_icono_de_la_interfaz_solo_se_acepta_si_es_local_o_incrustado() {
+        let dir = std::env::temp_dir();
+        let ruta = dir.join("icono.png").to_string_lossy().into_owned();
+        assert_eq!(parse_icon(Some(json!({ "file": ruta }))), Some(ExternalIcon::File(ruta.clone())), "ruta local absoluta");
+        assert_eq!(
+            parse_icon(Some(json!({ "dataUri": "data:image/png;base64,AAEC" }))),
+            Some(ExternalIcon::DataUri("data:image/png;base64,AAEC".into()))
+        );
+        // Rutas que no son locales y absolutas, y formas que no son un icono: se ignoran, nunca fallan.
+        assert_eq!(parse_icon(Some(json!({ "file": r"\\servidor\recurso\a.png" }))), None, "ruta de red");
+        assert_eq!(parse_icon(Some(json!({ "file": "icono.png" }))), None, "ruta relativa");
+        assert_eq!(parse_icon(Some(json!({ "fa": "cube", "bg": "#aabbcc" }))), None, "un preset no es un icono de origen");
+        assert_eq!(parse_icon(Some(json!("texto suelto"))), None);
+        assert_eq!(parse_icon(Some(Value::Null)), None);
+        assert_eq!(parse_icon(None), None);
     }
 
     #[test]

@@ -21,6 +21,7 @@ use kp_types::{CancelToken, ErrorCode, Event, EventSink, KpError, KpResult};
 
 pub mod accounts;
 mod cf_embedded;
+mod pack_icon;
 mod ext_settings;
 pub use ext_settings::{terms_accepted_in, terms_not_accepted_error, CURRENT_TERMS_VERSION, TERMS_NOT_ACCEPTED_DETAIL};
 mod ext_accounts;
@@ -736,6 +737,17 @@ impl Core {
                     }
                     Err(e) => log(sink, format!("No se pudo preparar el registro del modpack: {}", e.message)),
                 }
+                // La foto del modpack es lo último y es opcional (sin red o sin proyecto reconocido la instancia queda
+                // con el icono por defecto). Un pack bajado desde Descubrir trae su proyecto en el origen; uno que el
+                // usuario subió a mano se reconoce por su hash en Modrinth.
+                let project = match &origin {
+                    Some(o) => Some(o.project_id.clone()),
+                    None => self.modrinth_project_of_pack(path).await,
+                };
+                let instance = match project {
+                    Some(project) => self.with_modrinth_icon(instance, &project, sink, cancel).await,
+                    None => instance,
+                };
                 Ok(instance)
             }
             Err(e) => {
@@ -866,7 +878,7 @@ impl Core {
         );
         let instance = self.create_pack_instance(&name, &info.mc_version, choice, sink, cancel).await?;
         let game_dir = self.instances.game_dir(&instance.id)?;
-        match kp_content::curseforge::install_into(client, &self.dl, path, &game_dir, CF_PACK_CONCURRENCY, sink, cancel).await {
+        match kp_content::curseforge::install_into(client.clone(), &self.dl, path, &game_dir, CF_PACK_CONCURRENCY, sink, cancel).await {
             Ok(report) => {
                 for w in &report.warnings {
                     log(sink, format!("Aviso del modpack: {w}"));
@@ -884,6 +896,12 @@ impl Core {
                 if let Err(e) = kp_content::update::write_modpack_record(&game_dir, &record) {
                     log(sink, format!("No se pudo guardar el registro del modpack: {}", e.message));
                 }
+                // El logo del proyecto: solo se conoce el proyecto si el modpack vino de Descubrir (el zip de
+                // CurseForge no dice de qué proyecto es y el cliente de CurseForge no reconoce archivos por hash).
+                let instance = match origin.as_ref().and_then(|o| o.project_id.parse::<u64>().ok()) {
+                    Some(mod_id) => self.with_curseforge_icon(instance, &client, mod_id, sink, cancel).await,
+                    None => instance,
+                };
                 Ok(instance)
             }
             Err(e) => {
