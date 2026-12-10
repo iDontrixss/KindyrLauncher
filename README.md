@@ -10,7 +10,7 @@ Since **0.3.0-beta.1** Kindyr runs on **Tauri 2** with a core written in **Rust*
 
 - **Version:** `0.3.1-beta.1` (beta).
 - **Windows:** supported (NSIS installer, not code-signed yet).
-- **Linux:** AppImage, `.deb` and `.rpm` are built, but **not tested on a real machine yet**. Treat them as experimental (see [Linux](#linux)).
+- **Linux:** AppImage and `.deb` are built, but **not tested on a real machine yet**. The `.rpm` is not published yet, because RPM does not accept the hyphen in the beta version. Treat them as experimental (see [Linux](#linux)).
 
 ## What it does
 
@@ -91,7 +91,7 @@ Secrets for `release.yml`: `TAURI_SIGNING_PRIVATE_KEY`, `TAURI_SIGNING_PRIVATE_K
 | Distribution | Format | Notes |
 | --- | --- | --- |
 | Ubuntu 22.04 / 24.04, Debian 12, Linux Mint, Pop!_OS | `.deb` | Requires WebKitGTK 4.1 and GTK 3. Debian 11 is not supported (only WebKitGTK 4.0). |
-| Fedora | `.rpm` or AppImage | The `.rpm` requires `webkit2gtk4.1` and `gtk3`. |
+| Fedora | AppImage | The `.rpm` is not published yet. |
 | Arch, Manjaro, EndeavourOS | AppImage | |
 
 - **AppImage** needs FUSE 2 (`libfuse2`, `libfuse2t64` on Ubuntu 24.04, `fuse-libs` on Fedora, `fuse2` on Arch), or run it with `--appimage-extract-and-run`.
