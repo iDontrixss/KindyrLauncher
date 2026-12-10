@@ -298,3 +298,52 @@ async fn un_informe_serializa_el_loader_subido_para_la_interfaz() {
     // Lo que no aplica no ensucia el JSON.
     assert!(v.get("heldBack").is_none());
 }
+
+// ------------------------------------------------------------------ revisar lo ya instalado (sin actualizaciones)
+
+/// `alfa` está al día y un mod ya instalado pide un loader más nuevo: "Actualizar todo" no tenía nada que actualizar,
+/// decía "Todo está actualizado" y el juego abortaba con "Incompatible mods found!".
+fn al_dia(extra: &[(&str, &str)]) -> Escenario {
+    escenario(vec![Alfa { id: "alfa-v1", numero: "1.0.0", fecha: "2026-01-01T00:00:00Z", loader: ">=0.14.0" }], extra)
+}
+
+#[tokio::test]
+async fn revisar_los_mods_sube_el_loader_aunque_no_haya_actualizaciones() {
+    let e = al_dia(&[("beta", ">=0.19.1"), ("gamma", ">=0.19.2")]);
+    let r = e.core.instance_fix_mods(&e.id, true, &NullSink, &CancelToken::new()).await.unwrap();
+    assert!(r.problems.is_empty(), "{:?}", r.problems);
+    assert_eq!(e.loader_version(), "0.19.2");
+    let instancia = e.core.instances.get(&e.id).unwrap();
+    assert_eq!(instancia.version_id, format!("fabric-loader-0.19.2-{MC}"));
+    assert_eq!(instancia.mc_version, MC);
+    let v = serde_json::to_value(&r).unwrap();
+    assert_eq!(v["loaderUpdated"], json!({ "loader": "fabric", "from": "0.18.4", "to": "0.19.2" }));
+    assert_eq!(v["problems"], json!([]));
+}
+
+#[tokio::test]
+async fn revisar_sin_permiso_para_cambiar_el_loader_solo_informa() {
+    let e = al_dia(&[("beta", ">=0.19.0")]);
+    let r = e.core.instance_fix_mods(&e.id, false, &NullSink, &CancelToken::new()).await.unwrap();
+    assert!(r.loader_updated.is_none());
+    assert_eq!(e.loader_version(), "0.18.4");
+    assert_eq!(r.problems.len(), 1, "{:?}", r.problems);
+    assert!(r.problems[0].contains("beta.jar") && r.problems[0].contains(">=0.19.0"), "{:?}", r.problems);
+}
+
+#[tokio::test]
+async fn un_mod_que_pide_un_loader_que_no_existe_no_impide_arreglar_los_demas() {
+    let e = al_dia(&[("beta", ">=0.19.0"), ("imposible", ">=0.99.0")]);
+    let r = e.core.instance_fix_mods(&e.id, true, &NullSink, &CancelToken::new()).await.unwrap();
+    assert_eq!(e.loader_version(), "0.19.2");
+    assert_eq!(r.problems.len(), 1, "{:?}", r.problems);
+    assert!(r.problems[0].contains("imposible.jar"), "{:?}", r.problems);
+}
+
+#[tokio::test]
+async fn una_instancia_sana_se_revisa_sin_cambiar_nada() {
+    let e = al_dia(&[("beta", ">=0.18.0")]);
+    let r = e.core.instance_fix_mods(&e.id, true, &NullSink, &CancelToken::new()).await.unwrap();
+    assert!(r.loader_updated.is_none() && r.problems.is_empty());
+    assert_eq!(e.loader_version(), "0.18.4");
+}

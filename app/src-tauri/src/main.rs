@@ -697,7 +697,7 @@ fn main() {
             cmd_instances::k_instances_list, cmd_instances::k_versions_list, cmd_instances::k_loader_versions, cmd_instances::k_data_root,
             cmd_instances::k_instance_create, cmd_instances::k_instance_rename, cmd_instances::k_instance_duplicate, cmd_instances::k_instance_remove,
             cmd_instances::k_instance_set_icon, cmd_instances::k_instance_icon_bytes, cmd_instances::k_icon_preview_bytes, cmd_instances::k_instance_set_channel, cmd_instances::k_instance_set_launch_opts,
-            cmd_instances::k_instance_change_version, cmd_instances::k_instance_repair, cmd_instances::k_instance_unlink_modpack,
+            cmd_instances::k_instance_change_version, cmd_instances::k_instance_repair, cmd_instances::k_instance_fix_mods, cmd_instances::k_instance_unlink_modpack,
             cmd_instances::k_instance_prepare, cmd_instances::k_prepare_status, cmd_instances::k_launcher_launch, cmd_instances::k_launcher_kill,
             cmd_instances::k_launcher_status, cmd_instances::k_instance_open_folder, cmd_instances::k_instance_open_target,
             cmd_instances::k_instance_read_console, cmd_instances::k_instance_read_minecraft_log,

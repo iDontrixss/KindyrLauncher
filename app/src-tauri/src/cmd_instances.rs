@@ -817,6 +817,17 @@ pub(crate) async fn k_instance_repair(app: AppHandle, state: State<'_, AppState>
     Ok(json!({ "instance": view(&result?) }))
 }
 
+/// Revisa los mods ya instalados: `{ loaderUpdated?, problems: [..] }`. Si alguno pide un Fabric/Quilt Loader más nuevo
+/// se sube el loader (solo con la instancia parada); `problems` es lo que seguirá impidiendo arrancar.
+#[tauri::command]
+pub(crate) async fn k_instance_fix_mods(app: AppHandle, state: State<'_, AppState>, id: String) -> Result<kp_core::ModsCheck, KpError> {
+    state.core.instances.get(&id)?;
+    let op = state.begin()?;
+    let allow_loader_change = ensure_instance_idle(&id).is_ok();
+    let sink = LauncherSink::new(app, &id, None);
+    state.core.instance_fix_mods(&id, allow_loader_change, &sink, &op).await
+}
+
 // ---------------------------------------------------------------- detalles
 
 /// Detalle de la instancia: `instance`, `counts`, `mods`, `content`, `worlds` y `logs`
