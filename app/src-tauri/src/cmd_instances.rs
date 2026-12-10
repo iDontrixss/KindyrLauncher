@@ -221,6 +221,7 @@ fn view(i: &Instance) -> Value {
         "memoryMaxMb": i.memory_mb,
         "javaHome": i.java_home.clone().unwrap_or_default(),
         "javaArgs": i.java_args.clone().unwrap_or_default(),
+        "gpuPreference": i.gpu_preference.clone().unwrap_or_default(),
     });
     let obj = v.as_object_mut().expect("objeto");
     if let Some(icon) = &i.icon {
@@ -763,10 +764,15 @@ pub(crate) async fn k_instance_set_launch_opts(
     memory_max_mb: Option<u32>,
     java_home: Option<String>,
     java_args: Option<String>,
+    gpu_preference: Option<String>,
 ) -> Result<Value, KpError> {
     let core = state.core.clone();
     blocking(move || {
-        let i = core.instance_set_launch_opts(&id, memory_min_mb, memory_max_mb, java_home.as_deref().unwrap_or(""), java_args.as_deref().unwrap_or(""))?;
+        let mut i = core.instance_set_launch_opts(&id, memory_min_mb, memory_max_mb, java_home.as_deref().unwrap_or(""), java_args.as_deref().unwrap_or(""))?;
+        // Ausente = no se toca; "" = volver a la de Ajustes.
+        if let Some(gpu) = gpu_preference {
+            i = core.instance_set_gpu(&id, &gpu)?;
+        }
         Ok(json!({ "instance": view(&i) }))
     })
     .await

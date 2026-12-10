@@ -187,7 +187,8 @@
         memoryMinMb: intOrNull(p.memoryMinMb),
         memoryMaxMb: intOrNull(p.memoryMaxMb),
         javaHome: String(p.javaHome || ''),
-        javaArgs: String(p.javaArgs || '')
+        javaArgs: String(p.javaArgs || ''),
+        gpuPreference: typeof p.gpuPreference === 'string' ? p.gpuPreference : null
       })
     },
 

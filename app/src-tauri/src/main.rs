@@ -683,7 +683,7 @@ fn main() {
             accounts_list, account_remove, account_set_active, account_login,
             // Comandos k_* de los adaptadores de la interfaz de Kindyr
             cmd_accounts::k_skin_save_local, cmd_accounts::k_skin_lookup_profile, cmd_accounts::k_skin_apply_online, cmd_accounts::k_java_detect, cmd_accounts::k_java_install, cmd_accounts::k_java_browse, cmd_accounts::k_java_set_path,
-            cmd_base::k_settings_get, cmd_base::k_settings_save, cmd_base::k_app_version, cmd_base::k_open_external, cmd_base::k_open_data_root,
+            cmd_base::k_settings_get, cmd_base::k_settings_save, cmd_base::k_gpu_list, cmd_base::k_app_version, cmd_base::k_open_external, cmd_base::k_open_data_root,
             cmd_base::k_storage_info, cmd_base::k_background_get, cmd_base::k_background_pick, cmd_base::k_background_clear, cmd_base::k_downloads_dir,
             cmd_base::k_cache_purge, cmd_base::k_background_data, cmd_base::k_background_bytes,
             cmd_content::k_content_list, cmd_content::k_content_toggle, cmd_content::k_content_delete, cmd_content::k_content_upload,

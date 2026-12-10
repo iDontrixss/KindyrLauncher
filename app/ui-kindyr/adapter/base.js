@@ -252,6 +252,9 @@
         .then(function () { return { ok: true }; })
         .catch(fail);
     },
+    listGpus: function () {
+      return invoke('k_gpu_list').catch(function () { return []; });
+    },
     openDataRoot: function () {
       return invoke('k_open_data_root')
         .then(function (path) { return { ok: true, path: path }; })

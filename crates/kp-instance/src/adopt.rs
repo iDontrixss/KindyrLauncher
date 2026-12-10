@@ -239,6 +239,7 @@ fn adopt_one(
         memory_min_mb: li.memory_min_mb,
         java_home: li.java_home.clone(),
         java_args: li.java_args.clone(),
+        gpu_preference: None,
         icon: li.icon.clone(),
         icon_color: li.icon_color.clone(),
         version_type: li.version_type.clone(),

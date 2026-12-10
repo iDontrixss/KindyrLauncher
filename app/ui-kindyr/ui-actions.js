@@ -66,7 +66,7 @@ const UI_ACTIONS = new Set([
   'selectDiscoverCategory', 'selectDiscoverLoader', 'selectDiscoverProvider', 'selectDiscoverType',
   'selectIsettingsPreset', 'selectLanguage', 'selectModpackDestination', 'selectOfflineAccount',
   'selectProjectTab', 'selectRecentInstance', 'selectSkin', 'selectTheme', 'setEagerPrepare',
-  'setExternalCheckedAll', 'setGameResolution', 'setInstanceContentFilter', 'setModel', 'setOnGameLaunch', 'setSkinDropHighlight',
+  'setExternalCheckedAll', 'setGameResolution', 'setGpuPreference', 'setInstanceContentFilter', 'setModel', 'setOnGameLaunch', 'setSkinDropHighlight',
   'showMicrosoftAvatarFallback', 'showSettingsTab', 'showUpdateNotice',
   'switchInstanceSettingsTab', 'switchInstanceTab', 'syncRamFromInput', 'syncRamFromSlider',
   'toggleBaseDeps', 'toggleContentVersionsIncompatible', 'toggleDiscordRPC', 'toggleExternalChecked', 'toggleFav', 'toggleGameFullscreen', 'toggleMultiGame',
