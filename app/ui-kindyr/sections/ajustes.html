@@ -94,6 +94,16 @@
         </div>
       </div>
       <div class="settings-group">
+        <div class="settings-group-title" data-i18n="settings.gpu.title">Tarjeta gráfica (GPU)</div>
+        <div class="settings-group-desc" data-i18n="settings.gpu.desc">Con qué GPU se abre Minecraft en todas las instancias. Cada instancia puede elegir la suya. Solo se nota en equipos con dos GPU.</div>
+        <div class="theme-row" id="gpu-row">
+          <button type="button" class="theme-chip gpu-chip" data-gpu="auto" data-click="setGpuPreference" data-args="[&quot;auto&quot;]" data-i18n="settings.gpu.auto">Automática</button>
+          <button type="button" class="theme-chip gpu-chip" data-gpu="high" data-click="setGpuPreference" data-args="[&quot;high&quot;]" data-i18n="settings.gpu.high">Alto rendimiento (dedicada)</button>
+          <button type="button" class="theme-chip gpu-chip" data-gpu="low" data-click="setGpuPreference" data-args="[&quot;low&quot;]" data-i18n="settings.gpu.low">Ahorro de energía (integrada)</button>
+        </div>
+        <div class="ram-hint" id="gpu-detected" style="display:none; margin-top:6px"></div>
+      </div>
+      <div class="settings-group">
         <div class="settings-group-title" data-i18n="settings.multiGame.title">Permitir varias partidas a la vez</div>
         <div class="settings-group-desc" data-i18n="settings.multiGame.desc">Abre más de un Minecraft al mismo tiempo. Con la misma cuenta no puedes entrar dos veces al mismo servidor.</div>
         <div class="setting-row">

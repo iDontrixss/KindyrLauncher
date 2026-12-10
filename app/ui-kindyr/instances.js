@@ -3805,7 +3805,20 @@ function loadIsettingsJava() {
   if (javaInput) javaInput.value = instance.javaHome || ''
   const argsInput = document.getElementById('isettings-jvm-args')
   if (argsInput) argsInput.value = instance.javaArgs || ''
+  const gpuSelect = document.getElementById('isettings-gpu')
+  if (gpuSelect) gpuSelect.value = instance.gpuPreference || ''
+  labelIsettingsGlobalGpu()
   isettingsNote('java', '')
+}
+
+// La opción «usar la de Ajustes» dice cuál es la general en este momento.
+async function labelIsettingsGlobalGpu() {
+  const read = await readSavedSettings()
+  const option = document.getElementById('isettings-gpu-global')
+  if (!option) return
+  const saved = read.ok ? read.settings.gpuPreference : ''
+  const mode = ['high', 'low'].includes(saved) ? saved : 'auto'
+  option.textContent = t('instance.settings.gpuGlobal', { value: t('settings.gpu.' + mode) })
 }
 
 async function isettingsBrowseJava() {
@@ -3851,7 +3864,8 @@ async function isettingsSaveJava() {
     memoryMinMb,
     memoryMaxMb,
     javaHome: String(javaInput && javaInput.value ? javaInput.value : '').trim(),
-    javaArgs: String(argsInput && argsInput.value ? argsInput.value : '').trim()
+    javaArgs: String(argsInput && argsInput.value ? argsInput.value : '').trim(),
+    gpuPreference: document.getElementById('isettings-gpu')?.value ?? null
   })
   if (!result.ok) {
     isettingsNote('java', result.error)

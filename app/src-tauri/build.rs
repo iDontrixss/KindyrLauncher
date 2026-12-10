@@ -41,7 +41,7 @@ fn main() {
         "mods_check_updates", "mods_apply_updates", "accounts_list", "account_remove",
         "account_set_active", "account_login",
         "k_skin_save_local", "k_skin_lookup_profile", "k_skin_apply_online", "k_java_detect", "k_java_install",
-        "k_java_browse", "k_java_set_path", "k_settings_get", "k_settings_save",
+        "k_java_browse", "k_java_set_path", "k_settings_get", "k_settings_save", "k_gpu_list",
         "k_app_version", "k_open_external", "k_open_data_root", "k_storage_info",
         "k_background_get", "k_background_pick", "k_background_clear", "k_downloads_dir",
         "k_cache_purge", "k_background_data", "k_background_bytes", "k_content_list", "k_content_toggle",

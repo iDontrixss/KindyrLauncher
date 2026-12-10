@@ -648,6 +648,16 @@
             <div class="settings-group-desc" data-i18n="instance.settings.jvmArgsDesc">Vacío = usar los globales. Separados por espacio.</div>
             <input class="setting-input" id="isettings-jvm-args" placeholder="-XX:+UseG1GC">
           </div>
+          <div class="settings-group">
+            <div class="settings-group-title" data-i18n="settings.gpu.title">Tarjeta gráfica (GPU)</div>
+            <div class="settings-group-desc" data-i18n="instance.settings.gpuDesc">Con qué GPU se abre esta instancia.</div>
+            <select class="setting-input" id="isettings-gpu" aria-label="GPU">
+              <option value="" id="isettings-gpu-global">Usar la de Ajustes</option>
+              <option value="auto" data-i18n="settings.gpu.auto">Automática</option>
+              <option value="high" data-i18n="settings.gpu.high">Alto rendimiento (dedicada)</option>
+              <option value="low" data-i18n="settings.gpu.low">Ahorro de energía (integrada)</option>
+            </select>
+          </div>
           <div class="settings-actions"><button type="button" class="primary-btn" data-click="isettingsSaveJava"><svg class="ico" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-check"/></svg> <span data-i18n="instance.settings.saveJava">Guardar Java</span></button></div>
           <div class="install-note" id="isettings-java-note" hidden></div>
         </section>

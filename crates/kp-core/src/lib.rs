@@ -21,6 +21,7 @@ use kp_types::{CancelToken, ErrorCode, Event, EventSink, KpError, KpResult};
 
 pub mod accounts;
 mod cf_embedded;
+pub mod gpu;
 mod ext_settings;
 pub use ext_settings::{terms_accepted_in, terms_not_accepted_error, CURRENT_TERMS_VERSION, TERMS_NOT_ACCEPTED_DETAIL};
 mod ext_accounts;

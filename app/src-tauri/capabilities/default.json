@@ -36,6 +36,7 @@
     "allow-k-java-browse",
     "allow-k-java-set-path",
     "allow-k-settings-get",
+    "allow-k-gpu-list",
     "allow-k-settings-save",
     "allow-k-app-version",
     "allow-k-open-external",
