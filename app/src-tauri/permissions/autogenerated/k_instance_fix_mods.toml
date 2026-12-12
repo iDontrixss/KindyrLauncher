@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-k-instance-fix-mods"
+description = "Enables the k_instance_fix_mods command without any pre-configured scope."
+commands.allow = ["k_instance_fix_mods"]
+
+[[permission]]
+identifier = "deny-k-instance-fix-mods"
+description = "Denies the k_instance_fix_mods command without any pre-configured scope."
+commands.deny = ["k_instance_fix_mods"]

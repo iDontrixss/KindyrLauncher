@@ -93,6 +93,16 @@
           </button>
         </div>
       </div>
+      <div class="settings-group no-store">
+        <div class="settings-group-title" data-i18n="settings.gpu.title">Tarjeta gráfica (GPU)</div>
+        <div class="settings-group-desc" data-i18n="settings.gpu.desc">Con qué GPU se abre Minecraft en todas las instancias. Cada instancia puede elegir la suya. Solo se nota en equipos con dos GPU.</div>
+        <div class="theme-row" id="gpu-row">
+          <button type="button" class="theme-chip gpu-chip" data-gpu="auto" data-click="setGpuPreference" data-args="[&quot;auto&quot;]" data-i18n="settings.gpu.auto">Automática</button>
+          <button type="button" class="theme-chip gpu-chip" data-gpu="high" data-click="setGpuPreference" data-args="[&quot;high&quot;]" data-i18n="settings.gpu.high">Alto rendimiento (dedicada)</button>
+          <button type="button" class="theme-chip gpu-chip" data-gpu="low" data-click="setGpuPreference" data-args="[&quot;low&quot;]" data-i18n="settings.gpu.low">Ahorro de energía (integrada)</button>
+        </div>
+        <div class="ram-hint" id="gpu-detected" style="display:none; margin-top:6px"></div>
+      </div>
       <div class="settings-group">
         <div class="settings-group-title" data-i18n="settings.multiGame.title">Permitir varias partidas a la vez</div>
         <div class="settings-group-desc" data-i18n="settings.multiGame.desc">Abre más de un Minecraft al mismo tiempo. Con la misma cuenta no puedes entrar dos veces al mismo servidor.</div>
@@ -247,8 +257,12 @@
           <i class="fa-solid fa-rotate" style="color:var(--kindyr-blue)"></i> Actualizaciones
           <span id="settings-version-badge" style="margin-left:auto; background:var(--kindyr-accent); color:var(--kindyr-ink); border:2px solid var(--kindyr-ink); font-family:'JetBrains Mono',monospace; font-size:10px; font-weight:800; padding:3px 8px; box-shadow:2px 2px 0 var(--kindyr-ink);">v0.2.0</span>
         </div>
-        <div class="settings-group-desc" data-i18n="settings.beta.desc">Canal beta con auto-update. Si una versión falla, vuelve a la anterior sin perder datos.</div>
-        <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:8px">
+        <div class="settings-group-desc no-store" data-i18n="settings.beta.desc">Canal beta con auto-update. Si una versión falla, vuelve a la anterior sin perder datos.</div>
+        <div class="store-only">
+          <div class="settings-group-desc" data-i18n="settings.store.desc">Las actualizaciones llegan por Microsoft Store. Para reportar contenido inapropiado de un mod o modpack, o un problema, usa el botón o escribe a KindyrSupport@gmail.com.</div>
+          <button type="button" class="secondary-btn" data-click="reportContent" style="margin-top:8px"><i class="fa-solid fa-flag"></i> <span data-i18n="settings.store.report">Reportar contenido o problema</span></button>
+        </div>
+        <div class="no-store" style="display:flex; gap:8px; flex-wrap:wrap; margin-top:8px">
           <button type="button" class="secondary-btn" data-click="checkForUpdatesManual"><i class="fa-solid fa-arrows-rotate"></i> Buscar actualizaciones</button>
         </div>
         <div id="update-status" class="ram-hint" style="margin-top:8px; display:none"></div>

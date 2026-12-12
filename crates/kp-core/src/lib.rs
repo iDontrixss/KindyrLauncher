@@ -21,13 +21,15 @@ use kp_types::{CancelToken, ErrorCode, Event, EventSink, KpError, KpResult};
 
 pub mod accounts;
 mod cf_embedded;
-mod pack_icon;
+pub mod gpu;
 mod ext_settings;
 pub use ext_settings::{terms_accepted_in, terms_not_accepted_error, CURRENT_TERMS_VERSION, TERMS_NOT_ACCEPTED_DETAIL};
 mod ext_accounts;
 pub mod ext_instances;
 pub mod ext_external;
 mod ext_content;
+mod pack_icon;
+pub use ext_content::ModsCheck;
 
 pub use kp_auth;
 pub use kp_content;

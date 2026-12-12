@@ -25,7 +25,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Tag de la release cuyo latest.json pasa al canal (p. ej. v0.3.1-beta.1)"
+        description: "Tag de la release cuyo latest.json pasa al canal (p. ej. v0.3.0-beta.1)"
         required: true
       force:
         description: "Permitir que el canal baje de versión"

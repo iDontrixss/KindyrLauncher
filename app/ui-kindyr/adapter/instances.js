@@ -187,7 +187,8 @@
         memoryMinMb: intOrNull(p.memoryMinMb),
         memoryMaxMb: intOrNull(p.memoryMaxMb),
         javaHome: String(p.javaHome || ''),
-        javaArgs: String(p.javaArgs || '')
+        javaArgs: String(p.javaArgs || ''),
+        gpuPreference: typeof p.gpuPreference === 'string' ? p.gpuPreference : null
       })
     },
 
@@ -204,6 +205,12 @@
     repair: function (payload) {
       var p = payload || {}
       return call('k_instance_repair', { id: String(p.id || '') })
+    },
+
+    // { ok, loaderUpdated?, problems: [] }: revisa lo ya instalado y sube el loader si un mod lo pide.
+    fixMods: function (payload) {
+      var p = payload || {}
+      return call('k_instance_fix_mods', { id: String(p.id || '') })
     },
 
     unlinkModpack: function (payload) {

@@ -634,6 +634,7 @@ fn cmd(program: &str, args: &[&str]) -> LaunchCommand {
         program: PathBuf::from(program),
         args: args.iter().map(|s| s.to_string()).collect(),
         cwd: std::env::temp_dir(),
+        env: Vec::new(),
     }
 }
 
@@ -838,6 +839,7 @@ fn launch_command_debug_hides_the_access_token() {
         program: PathBuf::from("java"),
         args: ["-Xmx1G", "--accessToken", "SECRETO-123", "--uuid", "u", "--accessToken=OTRO-456"].map(String::from).to_vec(),
         cwd: PathBuf::from("game"),
+        env: Vec::new(),
     };
     let dbg = format!("{c:?}");
     assert!(!dbg.contains("SECRETO-123") && !dbg.contains("OTRO-456"), "{dbg}");

@@ -70,6 +70,7 @@ fn defaults() -> Map<String, Value> {
     m.insert("gameFullscreen".into(), json!(false));
     m.insert("onGameLaunch".into(), json!("keep"));
     m.insert("allowMultipleGames".into(), json!(true));
+    m.insert("gpuPreference".into(), json!("auto"));
     m
 }
 
@@ -382,6 +383,13 @@ impl Core {
                     let s = value.as_str().unwrap_or_default();
                     if !ON_GAME_LAUNCH_MODES.contains(&s) {
                         return Err(KpError::new(ErrorCode::InvalidMetadata, "Comportamiento al jugar no válido."));
+                    }
+                    stored.insert(key, json!(s));
+                }
+                "gpuPreference" => {
+                    let s = value.as_str().unwrap_or_default();
+                    if !crate::gpu::GPU_PREFERENCES.contains(&s) {
+                        return Err(KpError::new(ErrorCode::InvalidMetadata, "Opción de GPU no válida."));
                     }
                     stored.insert(key, json!(s));
                 }
@@ -820,6 +828,27 @@ mod tests {
         assert_eq!(core.settings_get().unwrap()["allowMultipleGames"], json!(false));
         core.settings_set(json!({ "allowMultipleGames": true })).unwrap();
         assert_eq!(core.settings_get().unwrap()["allowMultipleGames"], json!(true));
+    }
+
+    #[test]
+    fn la_gpu_general_se_valida_y_la_instancia_la_sustituye() {
+        use crate::gpu::GpuPreference;
+        let dir = tempfile::tempdir().unwrap();
+        let core = core_in(dir.path());
+        assert_eq!(core.settings_get().unwrap()["gpuPreference"], json!("auto"));
+        assert!(core.settings_set(json!({ "gpuPreference": "rtx" })).is_err());
+        assert!(core.settings_set(json!({ "gpuPreference": 2 })).is_err());
+        core.settings_set(json!({ "gpuPreference": "high" })).unwrap();
+
+        let id = core.instances.create("gpu", "1.21.1", Default::default(), None, "1.21.1", 2048).unwrap().id;
+        let plan = || core.plan_launch(&id, &Default::default()).unwrap().gpu;
+        assert_eq!(plan(), GpuPreference::High, "sin valor propio usa la general");
+        core.instance_set_gpu(&id, "low").unwrap();
+        assert_eq!(plan(), GpuPreference::Low);
+        assert!(core.instance_set_gpu(&id, "otra").is_err());
+        assert_eq!(plan(), GpuPreference::Low, "un rechazo no cambia lo guardado");
+        core.instance_set_gpu(&id, "").unwrap();
+        assert_eq!(plan(), GpuPreference::High);
     }
 
     #[test]

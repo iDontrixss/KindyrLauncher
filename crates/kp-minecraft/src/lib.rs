@@ -197,6 +197,8 @@ pub struct LaunchCommand {
     pub program: PathBuf,
     pub args: Vec<String>,
     pub cwd: PathBuf,
+    /// Cambios de entorno propios de este lanzamiento (`None` = quitar la variable).
+    pub env: Vec<(String, Option<String>)>,
 }
 
 impl LaunchCommand {

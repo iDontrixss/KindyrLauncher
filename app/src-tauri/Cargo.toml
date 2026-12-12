@@ -1,6 +1,6 @@
 [package]
 name = "kindyr-prototype-app"
-version = "0.3.1-beta.1"
+version = "0.3.0-beta.1"
 edition = "2021"
 license = "GPL-3.0-or-later"
 
@@ -31,3 +31,5 @@ kp-download = { path = "../../crates/kp-download", optional = true }
 # Actualizador activo por defecto: los builds (incluidos los de release) lo llevan. Quitar "updater" de default para un build sin él.
 default = ["updater"]
 updater = ["dep:tauri-plugin-updater", "dep:kp-download"]
+# Build de Microsoft Store (MSIX): se compila con --no-default-features --features store (scripts/build-msix.ps1).
+store = []

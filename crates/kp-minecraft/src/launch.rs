@@ -191,7 +191,7 @@ pub fn build_command_with_auth(
             args.extend(["--width".to_string(), w.to_string(), "--height".to_string(), h.to_string()]);
         }
     }
-    Ok(LaunchCommand { program: opts.java.clone(), args, cwd: opts.game_dir.clone() })
+    Ok(LaunchCommand { program: opts.java.clone(), args, cwd: opts.game_dir.clone(), env: Vec::new() })
 }
 
 /// Archivos que faltan en disco (vacío = listo para lanzar).
@@ -322,6 +322,12 @@ pub async fn launch_notify(
     // Dentro de un AppImage, la JVM no hereda las variables del AppRun (LD_LIBRARY_PATH, GTK_*...): no-op
     // fuera de Linux o fuera de un AppImage.
     for (k, v) in kp_types::child_env::current_child_env_changes() {
+        match v {
+            Some(v) => c.env(k, v),
+            None => c.env_remove(k),
+        };
+    }
+    for (k, v) in &cmd.env {
         match v {
             Some(v) => c.env(k, v),
             None => c.env_remove(k),

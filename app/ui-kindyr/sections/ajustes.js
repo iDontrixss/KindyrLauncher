@@ -30,7 +30,8 @@ function showSettingsTab(tabName, button) {
 // Ajustes de juego y launcher que common.js no guarda en su caché: se leen de settings.json y se
 // escriben con un parche parcial (settings.save), así no pisan lo que guarda la interfaz general.
 const ON_GAME_LAUNCH_MODES = ['keep', 'minimize', 'hide']
-let extraSettings = { gameWidth: 0, gameHeight: 0, gameFullscreen: false, onGameLaunch: 'keep', autoInstallBaseDeps: true, allowMultipleGames: true }
+const GPU_MODES = ['auto', 'high', 'low']
+let extraSettings = { gameWidth: 0, gameHeight: 0, gameFullscreen: false, onGameLaunch: 'keep', autoInstallBaseDeps: true, allowMultipleGames: true, gpuPreference: 'auto' }
 
 // Si settings.json no se puede leer, no se guarda nada desde esta sección (saveExtraSettings) hasta leerlo.
 let extraSettingsLoaded = false
@@ -55,7 +56,8 @@ async function loadExtraSettings() {
       gameFullscreen: saved.gameFullscreen === true,
       onGameLaunch: ON_GAME_LAUNCH_MODES.includes(saved.onGameLaunch) ? saved.onGameLaunch : 'keep',
       autoInstallBaseDeps: saved.autoInstallBaseDeps !== false,
-      allowMultipleGames: saved.allowMultipleGames !== false
+      allowMultipleGames: saved.allowMultipleGames !== false,
+      gpuPreference: GPU_MODES.includes(saved.gpuPreference) ? saved.gpuPreference : 'auto'
     }
     extraSettingsLoaded = true
   }
@@ -70,6 +72,25 @@ function applyExtraSettingsToForm() {
   document.querySelectorAll('.game-launch-chip').forEach(chip => {
     chip.classList.toggle('active', chip.dataset.mode === extraSettings.onGameLaunch)
   })
+  document.querySelectorAll('.gpu-chip').forEach(chip => {
+    chip.classList.toggle('active', chip.dataset.gpu === extraSettings.gpuPreference)
+  })
+}
+
+// Nombres de las GPU del equipo bajo el ajuste (solo informativo; si no se pueden leer, no se muestra nada).
+async function showDetectedGpus() {
+  const names = await window.kindyrAPI?.settings?.listGpus?.().catch(() => [])
+  const hint = document.getElementById('gpu-detected')
+  if (!hint || !Array.isArray(names) || !names.length) return
+  hint.textContent = t('settings.gpu.detected', { names: names.join(' · ') })
+  hint.style.display = 'block'
+}
+
+async function setGpuPreference(mode) {
+  if (!GPU_MODES.includes(mode)) return
+  if (!(await saveExtraSettings({ gpuPreference: mode }))) return
+  applyExtraSettingsToForm()
+  setStatus(t('settings.gpu.title') + ' · ' + t('settings.gpu.' + mode))
 }
 
 function applyGameResolutionToForm() {
@@ -676,7 +697,7 @@ async function resetSettingsNow() {
         await window.kindyrAPI.discord.setEnabled(true)
       }
     } catch {}
-    if (!(await saveExtraSettings({ gameWidth: 0, gameHeight: 0, gameFullscreen: false, onGameLaunch: 'keep', autoInstallBaseDeps: true, allowMultipleGames: true }))) return
+    if (!(await saveExtraSettings({ gameWidth: 0, gameHeight: 0, gameFullscreen: false, onGameLaunch: 'keep', autoInstallBaseDeps: true, allowMultipleGames: true, gpuPreference: 'auto' }))) return
     applyExtraSettingsToForm()
     applyGameResolutionToForm()
     applySettingsToForm()
@@ -706,6 +727,11 @@ function compareVersions(a, b) {
   if (!x.pre) return 1
   if (!y.pre) return -1
   return x.pre > y.pre ? 1 : -1
+}
+
+// Solo visible en el build de Microsoft Store (política de contenido de terceros).
+function reportContent() {
+  openExternalUrl('https://github.com/iDontrixss/KindyrLauncher/issues/new')
 }
 
 async function checkForUpdatesManual() {
@@ -757,6 +783,7 @@ function initializeSettings() {
     applySettingsToForm()
     applyBackground()
     loadExtraSettings()
+    showDetectedGpus()
     // Versión actual en el badge (local, sin red).
     if (window.kindyrAPI?.updater?.getVersion) {
       window.kindyrAPI.updater.getVersion().then(v => {

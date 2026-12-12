@@ -1,0 +1,7 @@
+{
+  "_ayuda": "Copia estos valores de Partner Center > tu app > Administración del producto > Identidad del producto. Mientras digan CHANGE-ME, el .msix sirve para probar pero la Store lo rechaza.",
+  "IdentityName": "CHANGE-ME.KindyrLauncher",
+  "Publisher": "CN=CHANGE-ME",
+  "PublisherDisplayName": "CHANGE-ME",
+  "DisplayName": "KindyrLauncher"
+}
