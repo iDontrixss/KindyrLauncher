@@ -4,11 +4,11 @@
 
 Kindyr es un launcher de escritorio para Minecraft: Java Edition. Gestiona cuentas de Microsoft, instancias, loaders, mods y modpacks de Modrinth y CurseForge, además de Java, memoria y skins, todo en un solo lugar y sin anuncios.
 
-Desde la **0.3.0-beta.1**, Kindyr funciona con **Tauri 2** y un núcleo escrito en **Rust** (hasta la 0.2.x era Electron).
+Desde la **0.3.0**, Kindyr funciona con **Tauri 2** y un núcleo escrito en **Rust** (hasta la 0.2.x era Electron).
 
 ## Estado
 
-- **Versión:** `0.3.0-beta.1` (beta).
+- **Versión:** `0.3.0` (beta).
 - **Windows:** soportado (instalador NSIS, todavía sin firma de código).
 - **Linux:** se generan AppImage y `.deb`, pero **todavía no se probaron en una máquina real**. El `.rpm` todavía no se publica, porque RPM no acepta el guion de la versión beta. Tratarlos como experimentales (ver [Linux](#linux)).
 

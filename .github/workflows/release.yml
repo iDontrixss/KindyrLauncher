@@ -36,10 +36,9 @@
 # TAURI_SIGNING_PRIVATE_KEY, o el updater rechazara las actualizaciones.
 #
 # Estado de Linux (L-03, L-10, L-18): los paquetes Linux se construyen en ubuntu-22.04 y aun no se han
-# probado en una maquina Linux real (ver README, seccion Linux). L-18: la version 0.3.0-beta.1 no es una
-# version valida para RPM (el guion no esta permitido en el campo Version) y dpkg la ordena antes que
-# 0.3.0. Por eso, por decision del dueño (2026-12-04), la release no construye ni publica el .rpm hasta que se
-# decida el esquema de version (p. ej. 0.3.0~beta.1), que afecta a tauri.conf.json, Cargo.toml y a los tags.
+# probado en una maquina Linux real (ver README, seccion Linux). L-18: las versiones 0.x van sin sufijo (decision del
+# dueño, 2026-12-12), asi que RPM ya las acepta. Aun asi la release no construye ni publica el .rpm: falta
+# probarlo antes de ofrecerlo.
 # Para volver a publicarlo: añadir rpm a --bundles y al paquete apt, y su firma y la entrada linux-x86_64-rpm
 # al paso de artefactos. paquetes.yml sigue intentando el .rpm (sin firma y sin bloquear) en ramas paquetes-*.
 
