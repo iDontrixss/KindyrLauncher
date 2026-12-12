@@ -8,7 +8,7 @@ Since **0.3.0-beta.1** Kindyr runs on **Tauri 2** with a core written in **Rust*
 
 ## Status
 
-- **Version:** `0.3.1-beta.1` (beta).
+- **Version:** `0.3.0-beta.1` (beta).
 - **Windows:** supported (NSIS installer, not code-signed yet).
 - **Linux:** AppImage and `.deb` are built, but **not tested on a real machine yet**. The `.rpm` is not published yet, because RPM does not accept the hyphen in the beta version. Treat them as experimental (see [Linux](#linux)).
 

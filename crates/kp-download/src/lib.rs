@@ -15,7 +15,7 @@ use tokio::io::{AsyncReadExt, AsyncWriteExt};
 
 /// Versión de la app anunciada en el User-Agent por defecto. La app la sustituye con
 /// `Downloader::with_app_version`.
-pub const DEFAULT_APP_VERSION: &str = "0.3.1-beta.1";
+pub const DEFAULT_APP_VERSION: &str = "0.3.0-beta.1";
 /// Contacto público en el User-Agent, como piden las APIs (Modrinth: identificador único y con contacto).
 pub const USER_AGENT_CONTACT: &str = "github.com/iDontrixss/KindyrLauncher";
 const PROGRESS_INTERVAL: Duration = Duration::from_millis(100);
