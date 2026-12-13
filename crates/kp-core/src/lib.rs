@@ -30,6 +30,7 @@ pub mod ext_external;
 mod ext_content;
 mod pack_icon;
 pub use ext_content::ModsCheck;
+pub mod playlog;
 
 pub use kp_auth;
 pub use kp_content;

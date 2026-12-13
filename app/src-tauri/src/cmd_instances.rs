@@ -6,13 +6,14 @@ use std::fs::File;
 use std::io::{BufWriter, Read, Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering};
-use std::sync::{Arc, Mutex, MutexGuard};
-use std::time::{Duration, Instant, SystemTime};
+use std::sync::{Arc, Mutex, MutexGuard, OnceLock};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use kp_core::ext_instances::{default_memory_mb, IconChoice, LaunchPlan, LaunchRequest, LoaderVersionInfo};
 use kp_core::kp_instance::{Instance, Loader};
 use kp_core::kp_minecraft::OnlineAuth;
 use kp_core::kp_types::{CancelToken, ErrorCode, Event, EventSink, KpError, Unit};
+use kp_core::playlog::{self, PlaySession, SegmentTracker};
 use kp_core::{Core, LoaderChoice};
 use serde::Deserialize;
 use serde_json::{json, Value};
@@ -336,6 +337,8 @@ struct LauncherSink {
     flush_pending: Arc<AtomicBool>,
     last_progress: Mutex<Instant>,
     got_output: AtomicBool,
+    /// Historial local de partidas: cuándo arrancó el juego y en qué mundos y servidores se está.
+    play: Mutex<Option<(u64, SegmentTracker)>>,
     /// Minecraft llegó a estar en marcha: ha escrito su línea de arranque (`MARKER_GAME_STARTED`).
     game_started: AtomicBool,
     closed: AtomicBool,
@@ -355,8 +358,20 @@ impl LauncherSink {
             flush_pending: Arc::new(AtomicBool::new(false)),
             last_progress: Mutex::new(Instant::now().checked_sub(Duration::from_secs(1)).unwrap_or_else(Instant::now)),
             got_output: AtomicBool::new(false),
+            play: Mutex::new(None),
             game_started: AtomicBool::new(false),
             closed: AtomicBool::new(false),
+        }
+    }
+
+    fn track_play(&self, line: &str) {
+        let now = now_ms();
+        let mut play = self.play.lock().unwrap_or_else(|e| e.into_inner());
+        if play.is_none() && line.contains(MARKER_GAME_STARTED) {
+            *play = Some((now, SegmentTracker::default()));
+        }
+        if let Some((_, tracker)) = play.as_mut() {
+            tracker.line(line, now);
         }
     }
 
@@ -439,6 +454,7 @@ impl EventSink for LauncherSink {
             }
             Event::GameOutput { line } => {
                 self.write_log(&line);
+                self.track_play(&line);
                 if line.contains(MARKER_GAME_STARTED) {
                     self.game_started.store(true, Ordering::SeqCst);
                 }
@@ -1078,7 +1094,17 @@ pub(crate) async fn k_launcher_launch(
     };
     tauri::async_runtime::spawn(async move {
         let started_at = SystemTime::now();
-        let result = run_launch(&core, &instance, &username, &plan, sink.as_ref(), &op, session_id, &al_arrancar).await;
+        // Los mods se anotan antes de arrancar: son los que carga esta partida.
+        let mods = match &game_dir {
+            Some(dir) if instance.loader != Loader::Vanilla => {
+                let dir = dir.clone();
+                blocking(move || Ok(playlog::active_mods(&dir))).await.unwrap_or_default()
+            }
+            _ => Vec::new(),
+        };
+        let account_key = OnceLock::new();
+        let result = run_launch(&core, &instance, &username, &plan, sink.as_ref(), &op, session_id, &al_arrancar, &account_key).await;
+        record_play(&core, &instance, account_key.get(), mods, game_dir.as_deref(), sink.as_ref());
         // Sale de la lista antes de avisar del cierre (la interfaz consulta el estado al recibir `close`) y, si era la
         // última partida y el launcher se ocultó por el juego, lo vuelve a mostrar.
         session.close();
@@ -1140,7 +1166,42 @@ fn offline_name(username: &str) -> Result<String, KpError> {
 }
 
 #[allow(clippy::too_many_arguments)]
-async fn run_launch(core: &Core, instance: &Instance, username: &str, plan: &LaunchPlan, sink: &dyn EventSink, cancel: &CancelToken, session_id: u64, al_arrancar: &(dyn Fn() + Sync)) -> Result<(), KpError> {
+/// Guarda la partida en el historial local. Solo cuenta si el juego llegó a arrancar; un fallo al guardar no
+/// afecta al cierre de la partida.
+fn record_play(core: &Core, instance: &Instance, account: Option<&String>, mods: Vec<String>, game_dir: Option<&Path>, sink: &LauncherSink) {
+    let Some((start, tracker)) = sink.play.lock().unwrap_or_else(|e| e.into_inner()).take() else {
+        return;
+    };
+    let Some(account) = account else { return };
+    let end = now_ms();
+    let mut segments = tracker.finish(end);
+    if let Some(dir) = game_dir {
+        playlog::name_worlds(&mut segments, &dir.join("saves"));
+    }
+    let loader = serde_json::to_value(instance.loader).ok().and_then(|v| v.as_str().map(str::to_string)).unwrap_or_default();
+    let session = PlaySession {
+        account: account.clone(),
+        start,
+        end,
+        instance_id: instance.id.clone(),
+        instance_name: instance.name.clone(),
+        version: instance.mc_version.clone(),
+        loader,
+        mods,
+        segments,
+    };
+    if let Err(e) = core.play_record(&session) {
+        sink.write_log(&format!("[launcher] {}", e.message));
+        sink.flush_log();
+    }
+}
+
+fn now_ms() -> u64 {
+    SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_millis() as u64).unwrap_or(0)
+}
+
+#[allow(clippy::too_many_arguments)]
+async fn run_launch(core: &Core, instance: &Instance, username: &str, plan: &LaunchPlan, sink: &dyn EventSink, cancel: &CancelToken, session_id: u64, al_arrancar: &(dyn Fn() + Sync), account_key: &OnceLock<String>) -> Result<(), KpError> {
     // Misma barrera que en `k_launcher_launch`: cubre a cualquier otro llamador de esta función.
     exigir_terminos(core)?;
     // La cuenta la elige la UI y se persiste en ajustes (`accountType`: "" | "offline" | "microsoft").
@@ -1163,6 +1224,19 @@ async fn run_launch(core: &Core, instance: &Instance, username: &str, plan: &Lau
             offline_name(launch.offline_name.as_deref().unwrap_or(&requested))?
         }
     };
+    // La misma clave que usa la interfaz para las estadísticas por cuenta.
+    let _ = account_key.set(if account_type == "microsoft" {
+        let uuid = account
+            .as_ref()
+            .map(|a| a.id.clone())
+            .or_else(|| core.settings_get().ok().and_then(|s| s["activeUuid"].as_str().map(str::to_string)))
+            .unwrap_or_default()
+            .replace('-', "")
+            .to_lowercase();
+        if uuid.is_empty() { format!("msname:{}", name.to_lowercase()) } else { format!("ms:{uuid}") }
+    } else {
+        format!("offline:{}", name.to_lowercase())
+    });
     // Al crearse la JVM se anota su PID: si el launcher se cierra con el juego abierto, la próxima sesión lo reconoce.
     let spawned = AtomicU32::new(0);
     let notify = |pid: u32| {

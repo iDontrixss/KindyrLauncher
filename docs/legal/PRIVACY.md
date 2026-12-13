@@ -31,6 +31,7 @@ La presente Política de Privacidad (la "Política") describe qué información 
 | Clave de cifrado (solo Linux, sin llavero) | `.kindyr-keys/master.key` | Clave con la que se cifran las cuentas y la clave de CurseForge cuando el sistema no ofrece un llavero (cláusula 3.3) |
 | Instancias | `instances/<id>/instance.json` (y su copia `instance.json.bak`) y el resto de archivos de cada instancia | Versión de Minecraft, loader, configuración y archivos de la instancia |
 | Historial del actualizador | `update-history.json` | Versiones de Kindyr que se han ejecutado en el equipo |
+| Historial de partidas | `stats/sessions.jsonl` | De cada partida: cuenta, inicio y fin, instancia, versión de Minecraft, loader, mods activos y los mundos y servidores en los que se jugó. Solo se guarda en el equipo del Usuario y puede borrarse eliminando el archivo |
 | Caché y entorno de ejecución | `cache/`, `runtime/` | Archivos temporales y versiones de Java descargadas |
 | Registros (logs) | `instances/<id>/launcher-logs/`, registros de Minecraft y `bridge.log` | Información técnica de diagnóstico (cláusula 3.5) |
 | Copias apartadas | `*.corrupt-<marca de tiempo>` | Archivos dañados o ilegibles que Kindyr aparta sin borrarlos, para que puedan recuperarse a mano |
