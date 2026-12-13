@@ -449,6 +449,18 @@ impl Core {
         })
     }
 
+    /// GPU propia de la instancia: "" = usar la de Ajustes; si no, `auto`, `high` o `low`.
+    pub fn instance_set_gpu(&self, id: &str, preference: &str) -> KpResult<Instance> {
+        let preference = preference.trim();
+        if !preference.is_empty() && crate::gpu::GpuPreference::parse(preference).is_none() {
+            return Err(invalid("Opción de GPU no válida."));
+        }
+        self.instances.update(id, |i| {
+            i.gpu_preference = (!preference.is_empty()).then(|| preference.to_string());
+            Ok(())
+        })
+    }
+
     /// Cambia la versión de Minecraft y/o el loader de una instancia, instalando lo necesario.
     /// Instala la versión y el loader sin registrar ninguna instancia auxiliar (antes se creaba una "cambio-version"
     /// visible en la lista y con descarga inútil de Fabric API/QSL) y solo al final actualiza la instancia real.
@@ -922,6 +934,8 @@ pub struct LaunchPlan {
     pub height: Option<u32>,
     /// Argumentos descartados por no estar permitidos (para el registro).
     pub rejected: Vec<String>,
+    /// GPU con la que abrir el juego: la de la instancia o la general.
+    pub gpu: crate::gpu::GpuPreference,
 }
 
 /// Versión resuelta para la arquitectura del Java elegido (`JavaRuntime.arch`, normalizada). Si no se conoce o
@@ -1117,7 +1131,8 @@ impl Core {
             }
         }
         (width, height) = aplicar_ajustes_de_juego(&global, width, height, &mut game_args);
-        Ok(LaunchPlan { min_mb, max_mb, java, jvm_args, game_args, width, height, rejected })
+        let gpu = crate::gpu::GpuPreference::effective(instance.gpu_preference.as_deref(), global["gpuPreference"].as_str());
+        Ok(LaunchPlan { min_mb, max_mb, java, jvm_args, game_args, width, height, rejected, gpu })
     }
 
     /// Como `launch_as`, pero con RAM, Java y argumentos de un `LaunchPlan`; avisa del PID al crear el proceso.
@@ -1190,6 +1205,12 @@ impl Core {
             command.args.splice(at..at, plan.jvm_args.iter().cloned());
         }
         command.args.extend(plan.game_args.iter().cloned());
+        // GPU: en Windows es una preferencia por ejecutable; en Linux, entorno del proceso. Si falla, se juega igual.
+        command.env = crate::gpu::child_env(plan.gpu);
+        let (root, exe, gpu) = (self.root.clone(), java.executable.clone(), plan.gpu);
+        if let Err(e) = crate::run_blocking(move || crate::gpu::apply_to_executable(&root, &exe, gpu)).await? {
+            crate::log(sink, format!("Aviso: {} Minecraft usará la GPU que decida el sistema.", e.message));
+        }
         sink.emit(kp_types::Event::StageStarted { stage: "launch".into() });
         let exit = kp_minecraft::launch_notify(&command, sink, cancel, stop_when, grace, on_spawn).await?;
         sink.emit(kp_types::Event::StageFinished { stage: "launch".into() });
@@ -1232,7 +1253,7 @@ fn now_ms() -> u64 {
 
 /// Ruta absoluta de una herramienta de `%SystemRoot%\\System32` (no se resuelve por el PATH).
 #[cfg(windows)]
-fn system32(rel: &str) -> String {
+pub(crate) fn system32(rel: &str) -> String {
     let root = std::env::var_os("SystemRoot")
         .or_else(|| std::env::var_os("windir"))
         .map(PathBuf::from)
@@ -1241,7 +1262,7 @@ fn system32(rel: &str) -> String {
 }
 
 /// Ejecuta un programa sin ventana y devuelve su salida; `None` si no se pudo ejecutar, falló o tardó demasiado.
-fn run_hidden(program: &str, args: &[&str], timeout: Duration) -> Option<String> {
+pub(crate) fn run_hidden(program: &str, args: &[&str], timeout: Duration) -> Option<String> {
     let mut cmd = std::process::Command::new(program);
     cmd.args(args).stdin(std::process::Stdio::null()).stdout(std::process::Stdio::piped()).stderr(std::process::Stdio::null());
     // Dentro de un AppImage, `ps` no hereda las variables del AppRun (no-op en el resto de casos).

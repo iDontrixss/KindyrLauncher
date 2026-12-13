@@ -21,6 +21,16 @@ use serde_json::{json, Value};
 
 use crate::Core;
 
+/// Resultado de revisar los mods instalados (`Core::instance_fix_mods`).
+#[derive(Debug, Clone, Default, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ModsCheck {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub loader_updated: Option<kp_content::update::LoaderUpdate>,
+    /// Lo que seguirá impidiendo arrancar el juego: el mod y el motivo.
+    pub problems: Vec<String>,
+}
+
 /// Tope de archivos por subida (como `MAX_UPLOAD_FILES` de Kindyr).
 const UPLOAD_MAX_FILES: usize = 20;
 /// Tope de tamaño por archivo subido (2 GiB, como Kindyr).
@@ -1356,7 +1366,16 @@ impl Core {
         };
         let mods_dir = self.instances.game_dir(instance_id)?.join("mods");
         let installed = run_blocking(move || kp_content::presence::installed_jar_metas(&mods_dir)).await?;
-        let Some(target) = kp_content::presence::best_loader_upgrade(loader, current, &available, needed, &installed) else {
+        // Un rango que ningún loader disponible cumple (ni solo) no puede impedir la subida que arregla a los demás.
+        let reachable: Vec<String> = needed
+            .iter()
+            .filter(|r| kp_content::presence::best_loader_upgrade(loader, current, &available, std::slice::from_ref(*r), &installed).is_some())
+            .cloned()
+            .collect();
+        if reachable.is_empty() {
+            return Ok(None);
+        }
+        let Some(target) = kp_content::presence::best_loader_upgrade(loader, current, &available, &reachable, &installed) else {
             return Ok(None);
         };
         cancel.check()?;
@@ -1373,7 +1392,7 @@ impl Core {
         };
         match installed.await {
             Ok(_) => {
-                sink.emit(Event::Log { level: "info".into(), message: format!("{loader} actualizado de {current} a {target} para poder actualizar los mods.") });
+                sink.emit(Event::Log { level: "info".into(), message: format!("{loader} actualizado de {current} a {target} porque hay mods que lo piden.") });
                 Ok(Some(kp_content::update::LoaderUpdate { loader: loader.to_string(), from: current, to: target }))
             }
             Err(e) if e.code == ErrorCode::Cancelled => Err(e),
@@ -1382,6 +1401,34 @@ impl Core {
                 Ok(None)
             }
         }
+    }
+
+    /// Revisa los mods **ya instalados** (haya o no actualizaciones): si alguno pide un Fabric/Quilt Loader más nuevo
+    /// y se puede cambiar, lo sube (`raise_loader_for`); devuelve además lo que seguirá impidiendo arrancar, como un mod
+    /// que pide una versión de otro que no es la instalada. No instala, borra ni desactiva mods.
+    pub async fn instance_fix_mods(
+        &self,
+        instance_id: &str,
+        allow_loader_change: bool,
+        sink: &dyn EventSink,
+        cancel: &CancelToken,
+    ) -> KpResult<ModsCheck> {
+        cancel.check()?;
+        let instance = self.instances.get(instance_id)?;
+        let game_dir = self.instances.game_dir(instance_id)?;
+        let mut loader_updated = None;
+        if allow_loader_change && Self::loader_pin(&instance).is_some() {
+            let mods_dir = game_dir.join("mods");
+            let metas = run_blocking(move || kp_content::presence::installed_jar_metas(&mods_dir)).await?;
+            let needed: Vec<String> = Self::loader_pin(&instance)
+                .map(|pin| metas.iter().filter_map(|m| kp_content::presence::loader_requirement_issue(m, pin)).map(|i| i.range).collect())
+                .unwrap_or_default();
+            loader_updated = self.raise_loader_for(instance_id, &needed, sink, cancel).await?;
+        }
+        // Se vuelve a leer: el loader pudo cambiar.
+        let instance = self.instances.get(instance_id)?;
+        let problems = run_blocking(move || kp_content::presence::installed_problems(&game_dir, Self::loader_pin(&instance))).await??;
+        Ok(ModsCheck { loader_updated, problems })
     }
 
     /// Contenido de la instancia (cualquier tipo con proyecto de Modrinth) que tiene una versión más

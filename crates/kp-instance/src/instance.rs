@@ -60,6 +60,9 @@ pub struct Instance {
     /// Argumentos extra de JVM/juego separados por espacios.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub java_args: Option<String>,
+    /// GPU propia: `auto`, `high` o `low`. `None` = la de los ajustes generales.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub gpu_preference: Option<String>,
     /// Ruta absoluta del icono, o `fa:<nombre>` para un preset de Font Awesome.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub icon: Option<String>,

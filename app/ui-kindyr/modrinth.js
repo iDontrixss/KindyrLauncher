@@ -103,7 +103,10 @@ function closeCompatWarnModal(confirmed) {
 function showCompatWarnModal({ title, packVersion, packVersions, instanceVersion }) {
   const modal = ensureCompatWarnModal()
   document.getElementById('compat-warn-title').textContent = t('compat.warnTitle')
-  document.getElementById('compat-warn-message').textContent = t('compat.warnMessage', { title, packVersion, packVersions, instanceVersion })
+  const message = document.getElementById('compat-warn-message')
+  message.style.whiteSpace = ''
+  message.textContent = t('compat.warnMessage', { title, packVersion, packVersions, instanceVersion })
+  document.getElementById('compat-warn-cancel').hidden = false
   document.getElementById('compat-warn-cancel').textContent = t('install.cancel')
   const confirm = document.getElementById('compat-warn-confirm')
   confirm.innerHTML = '<i class="fa-solid fa-triangle-exclamation"></i> ' + escapeHtml(t('compat.confirmAnyway'))

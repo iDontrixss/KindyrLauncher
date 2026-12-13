@@ -57,7 +57,7 @@ jobs:
         working-directory: app
         run: pnpm exec tauri build --bundles appimage,deb -c '{"bundle":{"createUpdaterArtifacts":false}}' -- --locked
 
-      # L-18: "0.3.0-beta.1" puede no ser una versión válida para RPM. Si falla, no tumba el resto.
+      # L-18: una versión con sufijo (-beta.1) no es válida para RPM. Si falla, no tumba el resto.
       - name: Build rpm (puede fallar por la versión)
         id: rpm
         continue-on-error: true

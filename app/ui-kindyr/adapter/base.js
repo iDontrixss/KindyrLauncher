@@ -252,6 +252,9 @@
         .then(function () { return { ok: true }; })
         .catch(fail);
     },
+    listGpus: function () {
+      return invoke('k_gpu_list').catch(function () { return []; });
+    },
     openDataRoot: function () {
       return invoke('k_open_data_root')
         .then(function (path) { return { ok: true, path: path }; })
@@ -415,8 +418,13 @@
     if (updateDownloaded) return;
     api.updater.checkForUpdates().catch(function () {});
   }
-  setTimeout(quietUpdateCheck, 3000);
-  setInterval(quietUpdateCheck, UPDATE_POLL_MS);
+  // Build de Microsoft Store (la marca la pone main.rs): actualiza la tienda y no se sondea nada.
+  if (window.__KINDYR_STORE__) {
+    document.documentElement.classList.add('store-build');
+  } else {
+    setTimeout(quietUpdateCheck, 3000);
+    setInterval(quietUpdateCheck, UPDATE_POLL_MS);
+  }
 
   // electronAPI.updateConfirm solo lo usaba update-confirmation.html, que no se copia: no hay ventana que confirmar.
 })();

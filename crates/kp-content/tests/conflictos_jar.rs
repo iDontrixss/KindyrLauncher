@@ -162,3 +162,68 @@ fn el_slug_reconoce_el_mismo_mod_de_otra_plataforma() {
     assert_eq!(presence::keys_modrinth_slug("Xy123456", "no es un slug!"), presence::keys_modrinth("Xy123456"));
     assert_eq!(presence::keys_modrinth_slug("Xy123456", ""), presence::keys_modrinth("Xy123456"));
 }
+
+// ------------------------------------------------------------------ revisión de lo ya instalado
+
+/// La instancia del informe: nada tiene actualización y aun así Fabric se niega a arrancar.
+fn instancia_con_choques(dir: &Path) {
+    let sin = json!({});
+    put(dir, "sodium.jar", fabric_jar("sodium", "0.8.15-beta.2+mc1.21.11", sin.clone(), sin.clone()));
+    let pide = json!({ "sodium": ["=0.8.4", "=0.8.6", "=0.8.7", "=0.8.11", "=0.8.12"] });
+    put(dir, "voxy.jar", fabric_jar("voxy", "0.2.16-beta", pide, sin.clone()));
+    put(dir, "iris.jar", fabric_jar("iris", "1.10.8+mc1.21.11", json!({ "sodium": ["0.8.x"] }), sin.clone()));
+    let extra = json!({ "sodium": "0.8.15-beta.2+mc1.21.11", "fabricloader": ">=0.20.1", "minecraft": "1.21.11" });
+    put(dir, "sodium-extra.jar", fabric_jar("sodium-extra", "0.9.6-beta.2+mc1.21.11", extra, sin.clone()));
+}
+
+fn fabric(version: &str) -> Option<presence::LoaderPin<'_>> {
+    Some(presence::LoaderPin { loader: "fabric", version })
+}
+
+#[test]
+fn lo_instalado_que_no_arrancaria_se_dice_con_nombre_y_motivo() {
+    let dir = tempfile::tempdir().unwrap();
+    instancia_con_choques(dir.path());
+    let problemas = presence::installed_problems(dir.path(), fabric("0.18.4")).unwrap();
+    assert_eq!(problemas.len(), 2, "{problemas:?}");
+    assert!(problemas[0].contains("sodium-extra.jar") && problemas[0].contains("Fabric Loader >=0.20.1"), "{problemas:?}");
+    assert!(problemas[1].contains("voxy.jar") && problemas[1].contains("sodium") && problemas[1].contains("0.8.15-beta.2"), "{problemas:?}");
+    assert!(problemas[1].contains("=0.8.4 o =0.8.6"), "el rango se lee en cristiano: {problemas:?}");
+
+    // Con un loader que llega, solo queda el choque entre mods.
+    let problemas = presence::installed_problems(dir.path(), fabric("0.20.1")).unwrap();
+    assert_eq!(problemas.len(), 1, "{problemas:?}");
+    assert!(problemas[0].contains("voxy.jar"));
+}
+
+#[test]
+fn un_mod_desactivado_no_cuenta_y_sin_loader_de_mods_no_se_revisa() {
+    let dir = tempfile::tempdir().unwrap();
+    instancia_con_choques(dir.path());
+    let mods = dir.path().join("mods");
+    std::fs::rename(mods.join("voxy.jar"), mods.join("voxy.jar.disabled")).unwrap();
+    assert!(presence::installed_problems(dir.path(), fabric("0.20.1")).unwrap().is_empty());
+    assert!(presence::installed_problems(dir.path(), None).unwrap().is_empty());
+    // Un jar multiloader en una instancia de Forge no se juzga con su `fabric.mod.json`.
+    let forge = Some(presence::LoaderPin { loader: "forge", version: "47.2.0" });
+    assert!(presence::installed_problems(dir.path(), forge).unwrap().is_empty());
+}
+
+#[test]
+fn lo_instalado_tambien_dice_lo_que_un_mod_declara_incompatible() {
+    let dir = tempfile::tempdir().unwrap();
+    put(dir.path(), MALILIB, malilib());
+    put(dir.path(), "sodium.jar", fabric_jar("sodium", "0.8.4+mc1.21.11", json!({}), json!({})));
+    let problemas = presence::installed_problems(dir.path(), fabric("0.18.4")).unwrap();
+    assert_eq!(problemas.len(), 1, "{problemas:?}");
+    assert!(problemas[0].contains(MALILIB) && problemas[0].contains("no es compatible con sodium"), "{problemas:?}");
+}
+
+#[test]
+fn ante_la_duda_de_una_pre_release_no_se_acusa_a_nadie() {
+    // 1.0.0 es posterior a 1.0.0-alpha, pero el comparador solo ve números: no puede afirmar que no se cumple.
+    let dir = tempfile::tempdir().unwrap();
+    put(dir.path(), "lib.jar", fabric_jar("lib", "1.0.0", json!({}), json!({})));
+    put(dir.path(), "mod.jar", fabric_jar("mod", "1.0.0", json!({ "lib": ">1.0.0-alpha", "ausente": ">=9" }), json!({})));
+    assert!(presence::installed_problems(dir.path(), fabric("0.18.4")).unwrap().is_empty());
+}

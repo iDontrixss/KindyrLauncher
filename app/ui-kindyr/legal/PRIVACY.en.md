@@ -33,6 +33,7 @@ This Privacy Policy (the "Policy") describes what information Kindyr Launcher ("
 | Encryption key (Linux only, without a keyring) | `.kindyr-keys/master.key` | Key used to encrypt the accounts and the CurseForge key when the system does not provide a keyring (clause 3.3) |
 | Instances | `instances/<id>/instance.json` (and its copy `instance.json.bak`) and the other files of each instance | Minecraft version, loader, settings and files of the instance |
 | Updater history | `update-history.json` | Versions of Kindyr that have run on the device |
+| Play history | `stats/sessions.jsonl` | For each game: account, start and end, instance, Minecraft version, loader, active mods, and the worlds and servers played on. It is stored only on the User's computer and can be erased by deleting the file |
 | Cache and runtime environment | `cache/`, `runtime/` | Temporary files and downloaded Java versions |
 | Logs | `instances/<id>/launcher-logs/`, Minecraft logs and `bridge.log` | Technical diagnostic information (clause 3.5) |
 | Set-aside copies | `*.corrupt-<timestamp>` | Damaged or unreadable files that Kindyr sets aside without deleting them, so that they can be recovered manually |

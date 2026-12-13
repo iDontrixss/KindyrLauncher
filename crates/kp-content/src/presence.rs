@@ -408,7 +408,12 @@ fn comparator(tok: &str, v: &[u64]) -> Option<bool> {
     } else {
         ("=", tok)
     };
+    // `0.8.x` / `1.21.*`: `version_parts` se queda con los números de delante; sin operador es un prefijo, no una igualdad.
+    let wildcard = rest.split(['-', '+']).next().unwrap_or("").split('.').any(|s| matches!(s, "x" | "X" | "*"));
     let r = version_parts(rest)?;
+    if wildcard && op == "=" {
+        return Some(r.iter().enumerate().all(|(i, p)| v.get(i).copied().unwrap_or(0) == *p));
+    }
     let ord = cmp_versions(v, &r);
     use std::cmp::Ordering::*;
     Some(match op {
@@ -807,6 +812,59 @@ fn has_prerelease(version: &str) -> bool {
     matches!(core.split_once('-'), Some((_, suffix)) if !suffix.is_empty())
 }
 
+/// `true` si se puede afirmar que la versión instalada no cumple el rango de una dependencia. El comparador solo mira
+/// números: cuando un límite coincide en números con la versión y hay una pre-release de por medio, no se afirma.
+fn depends_unmet(range: &str, version: &str) -> bool {
+    if range_rejects(range, version, false) != Some(true) {
+        return false;
+    }
+    let Some(v) = version_parts(version) else { return false };
+    !range
+        .split(|c: char| c.is_whitespace() || c == '|')
+        .map(|tok| tok.trim_start_matches(['>', '<', '=', '~', '^']))
+        .any(|bound| version_parts(bound).is_some_and(|b| cmp_versions(&b, &v).is_eq()) && (has_prerelease(version) || has_prerelease(bound)))
+}
+
+/// Lo que haría fallar el arranque entre lo YA instalado en una instancia de Fabric o Quilt, tenga o no
+/// actualizaciones: un mod que pide otro loader, una versión de otro mod que no es la que hay (`depends`) o un mod
+/// presente que declara incompatible (`breaks`). Solo mods activos y solo lo que se puede afirmar: una dependencia que
+/// no está como jar suelto (puede venir dentro de otro) no se señala. Con otro loader (o sin su versión), vacío.
+pub fn installed_problems(game_dir: &Path, pin: Option<LoaderPin>) -> KpResult<Vec<String>> {
+    let Some(pin) = pin.filter(|p| matches!(p.loader, "fabric" | "quilt")) else { return Ok(Vec::new()) };
+    let presence = scan_instance(game_dir)?;
+    let mods: Vec<(&Found, &JarMeta)> =
+        presence.found.iter().filter(|f| f.enabled).filter_map(|f| f.meta.as_ref().filter(|m| !m.toml).map(|m| (f, m))).collect();
+    // Versiones instaladas del mod `id`, sin contar el propio jar que pregunta.
+    let versions_of = |id: &str, asking: &str| -> Vec<&str> {
+        mods.iter()
+            .filter(|(f, _)| f.mod_id.as_deref() == Some(id) && f.filename != asking)
+            .filter_map(|(f, _)| f.version.as_deref())
+            .collect()
+    };
+    let readable = |range: &str| range.replace("||", " o ");
+    let mut out = Vec::new();
+    for (found, meta) in &mods {
+        let name = &found.filename;
+        if let Some(issue) = loader_requirement_issue(meta, pin) {
+            out.push(format!("{name} {}.", issue.message));
+        }
+        for (dep, range) in &meta.depends {
+            let versions = versions_of(dep, name);
+            if !versions.is_empty() && versions.iter().all(|v| depends_unmet(range, v)) {
+                out.push(format!("{name} pide {dep} {}, y tienes la versión {}.", readable(range), versions[0]));
+            }
+        }
+        for (other, range) in &meta.breaks {
+            if let Some(version) = versions_of(other, name).into_iter().find(|v| breaks_hit(range, v)) {
+                out.push(format!("{name} no es compatible con {other} {}, y tienes la versión {version}.", readable(range)));
+            }
+        }
+    }
+    out.sort();
+    out.dedup();
+    Ok(out)
+}
+
 /// Avisos para los mods recién instalados, antes de que el juego falle al cargarlos. No instala nada ni cambia
 /// el manifiesto. Cubre lo que Fabric comprueba al arrancar:
 /// - su rango de dependencia (`depends`) no encaja con la versión instalada de esa dependencia;
@@ -896,6 +954,18 @@ mod tests {
         assert_eq!(fabric_accepts("*", "0.1"), Some(true));
         assert_eq!(fabric_accepts(">=5.0 || =0.1", "0.1"), Some(true));
         assert_eq!(fabric_accepts(">=1.0", "garbage"), None);
+    }
+
+    #[test]
+    fn fabric_wildcards() {
+        // `0.8.x` (lo que pide Iris de Sodium) es "cualquier 0.8", no "exactamente 0.8".
+        assert_eq!(fabric_accepts("0.8.x", "0.8.15-beta.2+mc1.21.11"), Some(true));
+        assert_eq!(fabric_accepts("0.8.x", "0.9.0"), Some(false));
+        assert_eq!(fabric_accepts("=1.21.X", "1.21.11"), Some(true));
+        assert_eq!(fabric_accepts("1.21.*", "1.20.1"), Some(false));
+        assert_eq!(fabric_accepts("0.x", "0.19.3"), Some(true));
+        assert_eq!(fabric_accepts("~0.8.x", "0.8.2"), Some(true));
+        assert_eq!(fabric_accepts(">=0.8.x", "0.7.9"), Some(false));
     }
 
     #[test]

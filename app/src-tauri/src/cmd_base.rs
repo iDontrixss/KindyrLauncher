@@ -183,6 +183,12 @@ pub(crate) async fn k_settings_save(state: State<'_, AppState>, patch: Value) ->
     blocking(move || core.settings_set(patch)).await
 }
 
+/// Nombres de las GPU del equipo (para el ajuste de GPU). Lista vacía si no se pueden consultar.
+#[tauri::command]
+pub(crate) async fn k_gpu_list() -> Result<Vec<String>, KpError> {
+    blocking(|| Ok(kp_core::gpu::list_gpus())).await
+}
+
 /// Versión de la aplicación (la de `tauri.conf.json` / Cargo).
 #[tauri::command]
 pub(crate) fn k_app_version(app: AppHandle) -> String {

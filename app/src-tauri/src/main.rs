@@ -290,6 +290,24 @@ async fn account_login(app: AppHandle, state: State<'_, AppState>) -> Result<Pub
     state.core.accounts.finish_login(&code).await
 }
 
+// ---------- Microsoft Store ----------
+// La Store actualiza sus paquetes: un actualizador propio instalaría una segunda copia fuera del paquete.
+#[cfg(all(feature = "store", feature = "updater"))]
+compile_error!("El build de Microsoft Store no lleva actualizador: usa --no-default-features --features store.");
+
+/// Carpeta de datos del build de la Store, dentro del perfil del usuario. No puede ir en AppData: MSIX redirige lo
+/// que se crea allí a una carpeta privada del paquete, que el Explorador y otros programas no ven en esa ruta.
+const STORE_DATA_DIR_NAME: &str = ".kindyrlauncher";
+
+/// Raíz de datos por defecto (sin `PROTO_ROOT`).
+fn raiz_por_defecto(app: &AppHandle) -> tauri::Result<PathBuf> {
+    if cfg!(feature = "store") {
+        Ok(app.path().home_dir()?.join(STORE_DATA_DIR_NAME))
+    } else {
+        app.path().app_data_dir()
+    }
+}
+
 // ---------- Actualizaciones ----------
 // Patrón: comprobar -> descargar y dejar pendiente -> instalar al salir. La app nunca se reinicia sola.
 // Solo existe en builds con la feature `updater` (las de release); así un build de desarrollo o un paquete
@@ -481,10 +499,10 @@ fn iniciar(app: &mut tauri::App) -> Result<(), String> {
         let exe = std::env::current_exe().map(|p| p.display().to_string()).unwrap_or_default();
         legacy_log(&handle, &format!("arranque; exe={exe}; instances.json heredado: {inherited}"));
     }
-    // Raíz de datos: PROTO_ROOT o la carpeta de datos de la aplicación.
+    // Raíz de datos: PROTO_ROOT o la carpeta por defecto del tipo de build.
     let root = match std::env::var("PROTO_ROOT") {
         Ok(p) => PathBuf::from(p),
-        Err(_) => app.path().app_data_dir().map_err(|e| format!("No se pudo localizar la carpeta de datos de la aplicación:\n{e}"))?,
+        Err(_) => raiz_por_defecto(app.handle()).map_err(|e| format!("No se pudo localizar la carpeta de datos de la aplicación:\n{e}"))?,
     };
     // Candado de la raíz: otro proceso con distinto identificador o ruta no debe escribir los mismos datos.
     // Sin candado no se debe tocar ningún dato.
@@ -603,8 +621,12 @@ fn crear_ventana_principal(app: &tauri::App) -> Result<(), String> {
         .find(|w| w.label == "main")
         .cloned()
         .ok_or_else(|| "Falta la ventana principal en tauri.conf.json.".to_string())?;
-    tauri::WebviewWindowBuilder::from_config(app.handle(), &config)
-        .map_err(|e| format!("No se pudo preparar la ventana principal:\n{e}"))?
+    let ventana = tauri::WebviewWindowBuilder::from_config(app.handle(), &config)
+        .map_err(|e| format!("No se pudo preparar la ventana principal:\n{e}"))?;
+    // La interfaz oculta lo que no existe en la Store (actualizador propio y selector de GPU).
+    #[cfg(feature = "store")]
+    let ventana = ventana.initialization_script("window.__KINDYR_STORE__ = true;");
+    ventana
         .on_navigation(|url| {
             if es_url_de_la_app(url) {
                 return true;
@@ -683,7 +705,7 @@ fn main() {
             accounts_list, account_remove, account_set_active, account_login,
             // Comandos k_* de los adaptadores de la interfaz de Kindyr
             cmd_accounts::k_skin_save_local, cmd_accounts::k_skin_lookup_profile, cmd_accounts::k_skin_apply_online, cmd_accounts::k_java_detect, cmd_accounts::k_java_install, cmd_accounts::k_java_browse, cmd_accounts::k_java_set_path,
-            cmd_base::k_settings_get, cmd_base::k_settings_save, cmd_base::k_app_version, cmd_base::k_open_external, cmd_base::k_open_data_root,
+            cmd_base::k_settings_get, cmd_base::k_settings_save, cmd_base::k_gpu_list, cmd_base::k_app_version, cmd_base::k_open_external, cmd_base::k_open_data_root,
             cmd_base::k_storage_info, cmd_base::k_background_get, cmd_base::k_background_pick, cmd_base::k_background_clear, cmd_base::k_downloads_dir,
             cmd_base::k_cache_purge, cmd_base::k_background_data, cmd_base::k_background_bytes,
             cmd_content::k_content_list, cmd_content::k_content_toggle, cmd_content::k_content_delete, cmd_content::k_content_upload,
@@ -697,7 +719,7 @@ fn main() {
             cmd_instances::k_instances_list, cmd_instances::k_versions_list, cmd_instances::k_loader_versions, cmd_instances::k_data_root,
             cmd_instances::k_instance_create, cmd_instances::k_instance_rename, cmd_instances::k_instance_duplicate, cmd_instances::k_instance_remove,
             cmd_instances::k_instance_set_icon, cmd_instances::k_instance_icon_bytes, cmd_instances::k_icon_preview_bytes, cmd_instances::k_instance_set_channel, cmd_instances::k_instance_set_launch_opts,
-            cmd_instances::k_instance_change_version, cmd_instances::k_instance_repair, cmd_instances::k_instance_unlink_modpack,
+            cmd_instances::k_instance_change_version, cmd_instances::k_instance_repair, cmd_instances::k_instance_fix_mods, cmd_instances::k_instance_unlink_modpack,
             cmd_instances::k_instance_prepare, cmd_instances::k_prepare_status, cmd_instances::k_launcher_launch, cmd_instances::k_launcher_kill,
             cmd_instances::k_launcher_status, cmd_instances::k_instance_open_folder, cmd_instances::k_instance_open_target,
             cmd_instances::k_instance_read_console, cmd_instances::k_instance_read_minecraft_log,
