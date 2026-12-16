@@ -330,6 +330,17 @@ const faqItems = [
       if (alt) alt.dataset.os = os;
     };
     applyDownloadOS();
+    // src/scripts/latest-release.ts avisa cuando conoce la última release de GitHub:
+    // se reemplazan los enlaces de respaldo y se vuelve a aplicar el sistema detectado.
+    const useLatestRelease = (latest) => {
+      const files = latest?.files ?? {};
+      if (files.windows) downloadLinks.windows.url = files.windows.url;
+      if (files.linux) downloadLinks.linux.url = files.linux.url;
+      applyDownloadOS();
+    };
+    window.addEventListener('kindyr:release', (event) => useLatestRelease(event.detail));
+    // Si el script de la release corrió antes que este, el aviso ya pasó: se lee de window.
+    if (window.__kindyrRelease) useLatestRelease(window.__kindyrRelease);
 
     // El texto del hero rota cada 0.3 s entre manuscritas.
     // Solo rotan las fuentes que de verdad dibujan el texto: ninguna trae cirílico,
@@ -567,6 +578,10 @@ const faqItems = [
     } else {
       document.querySelectorAll('.reveal').forEach((element) => element.classList.add('is-visible'));
     }
+  </script>
+  <script>
+    // Cambia los enlaces de respaldo por los de la última release de GitHub.
+    import '../../scripts/latest-release.ts';
   </script>
 </BaseLayout>
 

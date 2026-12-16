@@ -17,7 +17,7 @@ const { locale } = Astro.params;
 const lang = getLangFromUrl(Astro.url);
 const t = useTranslations(lang);
 
-const options = Object.values(downloads);
+const options = Object.entries(downloads);
 ---
 
 <BaseLayout title={t('downloadPage.metaTitle')} description={t('downloadPage.description')}>
@@ -29,16 +29,16 @@ const options = Object.values(downloads);
       <section class="download download-page__band" aria-labelledby="descargar-titulo">
         <div class="download-grid" aria-hidden="true"></div>
         <div class="download-copy download-page__copy">
-          <div class="eyebrow"><span></span> {t('downloadPage.eyebrow')} v{VERSION}</div>
+          <div class="eyebrow"><span></span> {t('downloadPage.eyebrow')}<span data-release-version>{VERSION}</span></div>
           <h1 id="descargar-titulo" set:html={t('downloadPage.title')}></h1>
           <p class="yuyu-text">{t('downloadPage.description')}</p>
         </div>
         <div class="download-page__grid">
-          {options.map((option) => (
-            <a class="download-page__card" href={option.url} rel="noreferrer">
+          {options.map(([key, option]) => (
+            <a class="download-page__card" href={option.url} rel="noreferrer" data-release-asset={key}>
               <strong>{option.label}</strong>
               <span>{option.detail}</span>
-              <small>{option.file}</small>
+              <small data-release-file={key}>{option.file}</small>
               <span class="download-page__cta">{t('downloadPage.download')} <span aria-hidden="true">↓</span></span>
             </a>
           ))}
@@ -51,6 +51,10 @@ const options = Object.values(downloads);
     </main>
     <SiteFooter />
   </div>
+  <script>
+    // Cambia los enlaces de respaldo por los de la última release de GitHub.
+    import '../../scripts/latest-release.ts';
+  </script>
   <script is:inline>
     // Vuelve a la página anterior del mismo sitio; si no hay historial, va al inicio.
     document.querySelector('[data-back]')?.addEventListener('click', (event) => {
@@ -71,6 +75,7 @@ const options = Object.values(downloads);
   .download-page__copy > p { max-width: 520px; margin: 25px 0 0; font-size: 1.125rem; font-weight: 600; line-height: 1.6; }
   .download-page__grid { position: relative; z-index: 2; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px; }
   .download-page__card { display: flex; flex-direction: column; gap: 8px; padding: 28px; border: 3px solid var(--ink); background: var(--navy); box-shadow: var(--shadow-large); color: var(--white); text-decoration: none; transition: transform 140ms ease, box-shadow 140ms ease; }
+  .download-page__card:nth-child(3) { grid-column: 1 / -1; }
   .download-page__card:hover, .download-page__card:focus-visible { transform: translate(-3px, -3px); box-shadow: 14px 14px 0 var(--ink); }
   .download-page__card:focus-visible { outline: 2px solid var(--white); outline-offset: 4px; }
   .download-page__card strong { font-size: 1.875rem; letter-spacing: -.04em; }
