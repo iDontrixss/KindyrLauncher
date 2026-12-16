@@ -29,7 +29,7 @@ const options = Object.entries(downloads);
       <section class="download download-page__band" aria-labelledby="descargar-titulo">
         <div class="download-grid" aria-hidden="true"></div>
         <div class="download-copy download-page__copy">
-          <div class="eyebrow"><span></span> {t('downloadPage.eyebrow')} v<span data-release-version>{VERSION}</span></div>
+          <div class="eyebrow"><span></span> {t('downloadPage.eyebrow')}<span data-release-version>{VERSION}</span></div>
           <h1 id="descargar-titulo" set:html={t('downloadPage.title')}></h1>
           <p class="yuyu-text">{t('downloadPage.description')}</p>
         </div>
